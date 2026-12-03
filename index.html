@@ -1,0 +1,428 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#2b3a67">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Малыш">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<title>Малыш — трекер кормления</title>
+<style>
+:root{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mute:#6b7488;--line:#e3e7f0;--main:#2b3a67;--breast:#e8738f;--milk:#4a90d9;--dia:#e0a43a;--sleep:#7a62c9;--ok:#2f9e6b;--warn:#d9534f}
+@media(prefers-color-scheme:dark){:root{--bg:#141826;--card:#1e2436;--ink:#e8ecf6;--mute:#98a2ba;--line:#2c3550;--main:#4a5fa8}}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
+header{background:var(--main);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
+header h1{font-size:18px;margin:0}
+header small{opacity:.85;display:block;font-size:13px}
+header button{background:rgba(255,255,255,.18);color:#fff;border:0;border-radius:10px;padding:8px 12px;font-size:15px}
+main{max-width:640px;margin:0 auto;padding:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px;margin-bottom:12px}
+.card h2{font-size:15px;margin:0 0 10px;color:var(--mute);font-weight:600;text-transform:uppercase;letter-spacing:.04em}
+.big{font-size:30px;font-weight:700;line-height:1.1}
+.warn{color:var(--warn)}.ok{color:var(--ok)}.mute{color:var(--mute)}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.row>*{flex:1}
+button.act{border:0;border-radius:14px;padding:16px 8px;font-size:16px;font-weight:600;color:#fff;min-height:56px}
+.b-breast{background:var(--breast)}.b-milk{background:var(--milk)}.b-dia{background:var(--dia)}.b-sleep{background:var(--sleep)}.b-stop{background:var(--warn)}
+button.chip{border:1px solid var(--milk);background:transparent;color:var(--milk);border-radius:12px;padding:10px 0;font-size:16px;font-weight:600;min-width:60px;flex:1 0 60px}
+input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px;width:100%}
+button.sec{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
+.banner{border-radius:14px;padding:12px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
+.banner b{font-size:22px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
+.grid div b{display:block;font-size:22px}
+.grid div span{font-size:12px;color:var(--mute)}
+.ev{display:flex;justify-content:space-between;align-items:center;padding:9px 0;border-top:1px solid var(--line);gap:8px}
+.ev:first-of-type{border-top:0}
+.ev .t{color:var(--mute);min-width:48px}
+.ev .x{background:none;border:0;color:var(--mute);font-size:18px;padding:4px 8px}
+.dayh{display:flex;justify-content:space-between;font-weight:600;margin:14px 2px 6px;font-size:14px}
+.dayh span{color:var(--mute);font-weight:400}
+nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;padding-bottom:env(safe-area-inset-bottom);z-index:6}
+nav button{flex:1;background:none;border:0;padding:10px 0 8px;color:var(--mute);font-size:12px}
+nav button i{display:block;font-style:normal;font-size:22px}
+nav button.on{color:var(--main);font-weight:700}
+@media(prefers-color-scheme:dark){nav button.on{color:#9fb2ff}}
+details{border-top:1px solid var(--line);padding:10px 0}
+details:first-of-type{border-top:0}
+summary{font-weight:600;cursor:pointer;list-style:none}
+summary::after{content:"＋";float:right;color:var(--mute)}
+details[open] summary::after{content:"−"}
+details p,details li{margin:8px 0}
+details ul,details ol{padding-left:20px;margin:6px 0}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:6px 4px;border-top:1px solid var(--line);text-align:left}
+.note{background:rgba(217,164,58,.14);border-radius:10px;padding:10px;font-size:14px;margin:8px 0}
+.ov{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:20;display:flex;align-items:center;justify-content:center;padding:16px}
+.ov .card{width:100%;max-width:420px;margin:0}
+.ov .card{max-height:92vh;overflow:auto}
+label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+</style>
+</head>
+<body>
+<header>
+  <div><h1 id="hname">Малыш</h1><small id="hage"></small><small id="hsync" onclick="syncNow()" style="cursor:pointer"></small></div>
+  <button onclick="openSettings(false)" aria-label="Настройки">⚙ Настройки</button>
+</header>
+<main id="view"></main>
+<nav id="nav">
+  <button data-t="track"><i>🍼</i>Трекер</button>
+  <button data-t="hist"><i>📋</i>История</button>
+  <button data-t="stock"><i>🥛</i>Запасы</button>
+  <button data-t="weight"><i>⚖️</i>Вес</button>
+  <button data-t="guide"><i>📖</i>Инструкции</button>
+</nav>
+
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const KEY='babytracker.v1';
+/* Настройки Firebase для синхронизации между телефонами. Пусто = облако выключено. */
+const FB={apiKey:'',projectId:''};
+let S=load(), tab='track', timeOther=false, timeVal='';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+function newState(){return{name:'',birth:Date.now(),bw:null,ev:[],run:{breast:null,sleep:null},sync:{code:'',pull:0,tok:null,last:0,err:''},pu:0,pd:0,ru:0,rd:0}}
+function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(!(x&&x.ev))return null;
+  x.ev.forEach(e=>{if(typeof e.id!=='string'||e.id.indexOf('.')>=0)e.id=uid();if(!e.u)e.u=e.t});
+  x.sync=x.sync||{code:'',pull:0,tok:null,last:0,err:''};return x}catch(e){return null}}
+function save(q){try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){if(!window.__sw){window.__sw=1;alert('Не удалось сохранить данные (память браузера недоступна).')}}if(!q)kick()}
+const EV=()=>S.ev.filter(e=>!e.d&&e.type!=='stock');
+const ST=()=>S.ev.filter(e=>!e.d&&e.type==='stock'&&!e.x);
+const pad=n=>String(n).padStart(2,'0');
+const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
+const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
+const dayLabel=t=>{const d=new Date(t);const today=dayKey(Date.now()),y=dayKey(Date.now()-864e5);const k=dayKey(t);return (k==today?'Сегодня':k==y?'Вчера':'')+' '+pad(d.getDate())+'.'+pad(d.getMonth()+1)};
+const dur=ms=>{const m=Math.max(0,Math.round(ms/60000)),h=Math.floor(m/60);return h?h+' ч '+pad(m%60)+' мин':m+' мин'};
+const inputVal=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
+
+/* ---------- возраст и ориентиры ---------- */
+const dol=()=>Math.floor((Date.now()-S.birth)/864e5)+1; // сутки жизни
+function volRange(d){if(d<=1)return[5,10];if(d==2)return[10,20];if(d==3)return[20,35];if(d==4)return[30,60];if(d<=6)return[45,75];if(d==7)return[60,90];if(d<=14)return[70,100];return[80,130]}
+const wetTarget=d=>Math.max(1,Math.min(d,6));
+
+/* ---------- события ---------- */
+function when(){if(timeOther&&timeVal){const t=new Date(timeVal).getTime();if(!isNaN(t))return Math.min(t,Date.now())}return Date.now()}
+function add(type,data,t,id){if(id)S.ev=S.ev.filter(e=>e.id!==id);S.ev.push(Object.assign({id:id||uid(),t:t==null?when():t,type,u:Date.now(),dirty:1},data));timeOther=false;save();render()}
+function del(id){if(confirm('Удалить запись?')){const e=S.ev.find(x=>x.id===id);if(e){e.d=1;e.u=Date.now();e.dirty=1}save();render()}}
+function touchRun(){S.ru=Date.now();S.rd=1}
+function startBreast(side){if(S.run.breast)return;S.run.breast={side,start:when()};timeOther=false;touchRun();save();render()}
+function stopBreast(){const r=S.run.breast;if(!r)return;S.run.breast=null;touchRun();add('breast',{side:r.side,sec:Math.max(30,Math.round((Date.now()-r.start)/1000))},r.start,'b'+r.start+r.side)}
+function cancelBreast(){S.run.breast=null;touchRun();save();render()}
+function toggleSleep(){if(S.run.sleep){const s=S.run.sleep;S.run.sleep=null;touchRun();add('sleep',{sec:Math.max(60,Math.round((Date.now()-s)/1000))},s,'s'+s)}else{S.run.sleep=when();timeOther=false;touchRun();save();render()}}
+function addFormula(ml){ml=Math.round(+ml);if(!ml||ml<1||ml>300){alert('Введите объём от 1 до 300 мл');return}add('formula',{ml})}
+function addDiaper(w,s){add('diaper',{wet:w,stool:s})}
+function addWeight(){const g=Math.round(+$('#wg').value);if(!g||g<1500||g>9000){alert('Вес в граммах, например 3350');return}add('weight',{g})}
+
+/* ---------- статистика ---------- */
+function feedStarts(ev){const f=ev.filter(e=>e.type=='breast'||e.type=='formula'||e.type=='pumped').sort((a,b)=>a.t-b.t);const out=[];let last=-1e15;f.forEach(e=>{if(e.t-last>40*60000)out.push(e.t);last=e.t});return out}
+function stats(from,to){const ev=EV().filter(e=>e.t>=from&&e.t<to);let ml=0,pm=0,bm=0,wet=0,st=0,sl=0;ev.forEach(e=>{if(e.type=='formula')ml+=e.ml;if(e.type=='pumped')pm+=e.ml;if(e.type=='breast')bm+=e.sec/60;if(e.type=='diaper'){if(e.wet)wet++;if(e.stool)st++}if(e.type=='sleep')sl+=e.sec*1000});return{feeds:feedStarts(ev).length,ml,pm,bm:Math.round(bm),wet,stool:st,sleep:sl}}
+function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г'}return''}
+
+/* ---------- отрисовка ---------- */
+function render(){
+  if(!S){openSettings(true);return}
+  $('#hname').textContent=S.name||'Малыш';
+  document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
+  const v=$('#view');
+  v.innerHTML=({track:rTrack,hist:rHist,stock:rStock,weight:rWeight,guide:()=>GUIDE})[tab]();
+  updateLive();
+}
+document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();scrollTo(0,0)});
+
+function timeBox(){return `<div class="card"><label style="margin:0"><input type="checkbox" id="tother" ${timeOther?'checked':''} style="width:auto;margin-right:8px" onchange="timeOther=this.checked;if(timeOther&&!timeVal)timeVal=inputVal(Date.now());render()">Записать задним числом</label>${timeOther?`<input type="datetime-local" value="${timeVal||inputVal(Date.now())}" max="${inputVal(Date.now())}" onchange="timeVal=this.value" style="margin-top:8px">`:''}</div>`}
+
+function rTrack(){
+  const now=Date.now(),d=dol(),[a,b]=volRange(d),wt=wetTarget(d);
+  const st=stats(now-864e5,now+1);
+  const wetOk=st.wet>=wt;
+  let h=`<div class="card"><h2>Последнее кормление</h2><div class="big" id="since">—</div><div class="mute" id="next"></div><div style="margin-top:8px;font-size:14px">Сутки жизни: <b>${d}</b>. Ориентир за одно кормление: <b>${a}–${b} мл</b> (грудь + докорм вместе)</div></div>`;
+  const stk=ST().map(i=>({i,exp:stockLimit(i)})).sort((a,b)=>a.exp-b.exp);
+  if(stk.length){const f=stk[0],rem=f.exp-now,bad=stk.filter(x=>x.exp<=now).length;
+    h+=`<div class="card" onclick="tab='stock';render()" style="cursor:pointer;border-left:6px solid ${bad?'var(--warn)':rem<H?'var(--dia)':'var(--ok)'}"><b>🥛 В запасах: ${stk.length}</b>${bad?` <span class="warn">· испортилось: ${bad}, вылейте</span>`:''}<div class="mute" style="font-size:14px">Ближайшее: ${f.i.kind==='milk'?'молоко':'смесь'} ${f.i.ml} мл, ${rem<=0?'срок вышел':'ещё '+left(rem)}</div></div>`}
+  if(S.run.breast)h+=`<div class="banner b-breast"><div>🤱 Кормление грудью, ${S.run.breast.side=='L'?'левая':'правая'}<br><b id="rb" data-s="${S.run.breast.start}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="stopBreast()">Готово</button><button class="sec" onclick="cancelBreast()">Отмена</button></div></div>`;
+  if(S.run.sleep)h+=`<div class="banner b-sleep"><div>😴 Малыш спит<br><b id="rs" data-s="${S.run.sleep}">0:00</b></div><button class="act b-stop" style="flex:0 0 auto" onclick="toggleSleep()">Проснулся</button></div>`;
+  h+=timeBox();
+  h+=`<div class="card"><h2>Грудь</h2><div class="row"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div></div>`;
+  h+=`<div class="card"><h2>Смесь, мл</h2><div class="row">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="addFormula(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addFormula($('#fml').value)">Записать</button></div></div>`;
+  h+=`<div class="card"><h2>Подгузник и сон</h2><div class="row"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div>${S.run.sleep?'':`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`}</div>`;
+  h+=`<div class="card"><h2>За последние 24 часа</h2><div class="grid"><div><b>${st.feeds}</b><span>кормлений<br>(цель 8–12)</span></div><div><b>${st.ml}</b><span>мл смеси</span></div><div><b>${st.bm}</b><span>мин груди</span></div><div><b class="${wetOk?'ok':'warn'}">${st.wet}</b><span>мокрых<br>(нужно ≥ ${wt})</span></div><div><b>${st.stool}</b><span>стул</span></div><div><b>${dur(st.sleep).replace(' мин','м').replace(' ч ','ч ')}</b><span>сон</span></div></div>${st.pm?`<div class="mute" style="font-size:13px;margin-top:8px">Сцеженного молока из бутылочки: ${st.pm} мл</div>`:''}${wetOk?'':`<div class="note">Мокрых подгузников пока меньше ориентира (${wt} в сутки на ${d}-е сутки). Следите за кормлениями; если так весь день — позвоните педиатру.</div>`}</div>`;
+  const last=EV().slice().sort((x,y)=>y.t-x.t).slice(0,5);
+  h+=`<div class="card"><h2>Последние записи</h2>${last.length?last.map(evRow).join(''):'<div class="mute">Пока пусто. Начните с кнопок выше.</div>'}</div>`;
+  return h;
+}
+function evRow(e){return `<div class="ev"><span class="t">${hm(e.t)}</span><span style="flex:1">${evText(e)}</span><button class="x" onclick="del('${e.id}')" aria-label="Удалить">✕</button></div>`}
+
+function rHist(){
+  const evs=EV().slice().sort((a,b)=>b.t-a.t);
+  if(!evs.length)return `<div class="card">Записей пока нет.</div>`;
+  let h=`<div class="card"><button class="sec" style="width:100%" onclick="copySummary()">📋 Скопировать сводку за 24 часа (для врача)</button></div>`;
+  const groups={};evs.forEach(e=>{(groups[dayKey(e.t)]=groups[dayKey(e.t)]||[]).push(e)});
+  Object.keys(groups).sort().reverse().forEach(k=>{
+    const g=groups[k],t0=new Date(g[0].t);t0.setHours(0,0,0,0);const s=stats(t0.getTime(),t0.getTime()+864e5);
+    h+=`<div class="dayh">${dayLabel(g[0].t)}<span>корм. ${s.feeds} · смесь ${s.ml} мл · мокр. ${s.wet} · стул ${s.stool}</span></div><div class="card" style="padding:4px 14px">${g.map(evRow).join('')}</div>`;
+  });
+  return h;
+}
+function copySummary(){
+  const now=Date.now(),st=stats(now-864e5,now+1),ev=EV().filter(e=>e.t>=now-864e5).sort((a,b)=>a.t-b.t);
+  const lines=[`${S.name||'Малыш'}, сутки жизни ${dol()}. За 24 часа:`,`кормлений: ${st.feeds}, смеси: ${st.ml} мл, грудь: ${st.bm} мин, мокрых подгузников: ${st.wet}, стул: ${st.stool}, сон: ${dur(st.sleep)}`,''].concat(ev.map(e=>hm(e.t)+' '+evText(e).replace(/^\S+\s/,'')));
+  const txt=lines.join('\n');
+  (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>alert('Скопировано')).catch(()=>{prompt('Скопируйте текст:',txt)});
+}
+
+function rWeight(){
+  const w=EV().filter(e=>e.type=='weight').sort((a,b)=>b.t-a.t);
+  let h=`<div class="card"><h2>Записать вес</h2><div class="row"><input id="wg" type="number" inputmode="numeric" placeholder="граммы, напр. 3350"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addWeight()">Записать</button></div><div class="mute" style="font-size:13px;margin-top:8px">Вес при рождении: ${S.bw?S.bw+' г':'не указан (задайте в настройках)'}. Нормально потерять до 7–10% в первые дни и вернуть вес к 10–14 дню.</div></div>`;
+  if(w.length)h+=`<div class="card"><h2>История веса</h2>`+w.map(e=>{let p='';if(S.bw){const c=(e.g-S.bw)/S.bw*100;p=` <span class="${c<=-10?'warn':'mute'}">${c>0?'+':''}${c.toFixed(1)}%</span>`}return `<div class="ev"><span class="t" style="min-width:90px">${dayLabel(e.t).trim()} ${hm(e.t)}</span><span style="flex:1"><b>${e.g} г</b>${p}</span><button class="x" onclick="del('${e.id}')">✕</button></div>`}).join('')+`${S.bw&&(S.bw-w[0].g)/S.bw>=0.1?'<div class="note">Потеря веса 10% и больше — сообщите педиатру сегодня.</div>':''}</div>`;
+  return h;
+}
+
+/* ---------- запасы молока и смеси ---------- */
+const H=36e5;
+const PLACE={room:'комнатная температура',fridge:'холодильник (до 4 °C)',freezer:'морозилка',thawed:'разморожено, в холодильнике'};
+function stockLimit(it){const m=it.kind==='milk';
+  const base=m?(it.place==='room'?4*H:it.place==='fridge'?96*H:it.place==='thawed'?24*H:180*24*H):(it.place==='room'?2*H:24*H);
+  let exp=it.t+base;if(it.w)exp=Math.min(exp,it.w+(m?2:1)*H);return exp}
+function left(ms){const d=Math.floor(ms/864e5),h=Math.floor(ms%864e5/H);return d>=1?d+' дн '+h+' ч':dur(ms)}
+function stockCard(it){const exp=stockLimit(it),rem=exp-Date.now(),bad=rem<=0,soon=!bad&&rem<Math.min(H,(exp-it.t)*.25),m=it.kind==='milk';
+  const b=(a,t,c)=>`<button class="${c||'sec'}" style="flex:1 0 auto" onclick="stockAct('${it.id}','${a}')">${t}</button>`;
+  let btn='';
+  if(bad)btn=b('toss','Вылить','act b-stop');
+  else{btn=b('give','🍼 Дал малышу','act b-milk');
+    if(!it.w)btn+=b('warm','🔥 Подогрел');
+    if(!it.w&&it.place==='room')btn+=b('fridge','❄ В холодильник');
+    if(!it.w&&it.place==='fridge'&&m)btn+=b('freezer','🧊 В морозилку');
+    if(!it.w&&it.place==='freezer')btn+=b('thaw','Разморозил');
+    btn+=b('toss','Вылил')}
+  return `<div class="card" style="border-left:6px solid ${bad?'var(--warn)':soon?'var(--dia)':'var(--ok)'}"><div style="display:flex;justify-content:space-between;gap:8px"><b>${m?'🥛 Молоко':'🍼 Смесь'} ${it.ml} мл</b><span class="mute" style="font-size:13px;text-align:right">${PLACE[it.place]}</span></div><div class="mute" style="font-size:13px">${m?(it.place==='thawed'?'Разморожено':'Сцежено'):'Приготовлено'} ${dayLabel(it.t).trim()} ${hm(it.t)}${it.w?' · подогрето '+hm(it.w):''}</div><div class="big ${bad?'warn':soon?'':'ok'}" style="font-size:22px;margin:6px 0">${bad?'⛔ Испортилось, вылить':'Годно ещё '+left(rem)}</div><div class="mute" style="font-size:13px">до ${dayLabel(exp).trim()} ${hm(exp)}</div><div class="row" style="margin-top:10px">${btn}</div></div>`}
+function stockAct(id,a){const it=S.ev.find(e=>e.id===id);if(!it)return;
+  if(a==='give'){const d=prompt('Сколько малыш выпил, мл?',it.ml);if(d===null)return;const ml=Math.round(+d);if(!ml||ml<1||ml>500)return;
+    it.x=1;it.u=Date.now();it.dirty=1;add(it.kind==='milk'?'pumped':'formula',{ml});return}
+  if(a==='toss'){if(!confirm('Вылить эту порцию?'))return;it.x=1}
+  else if(a==='warm')it.w=Date.now();
+  else if(a==='fridge')it.place='fridge';
+  else if(a==='freezer')it.place='freezer';
+  else if(a==='thaw'){it.place='thawed';it.t=Date.now()}
+  it.u=Date.now();it.dirty=1;save();render()}
+function addStock(){const kind=$('#sk').value,ml=Math.round(+$('#sm').value);let place=$('#sp').value;let t=Date.now();const v=$('#st').value;
+  if(v){const x=new Date(v).getTime();if(!isNaN(x))t=Math.min(x,Date.now())}
+  if(!ml||ml<5||ml>500){alert('Введите объём от 5 до 500 мл');return}
+  if(kind==='formula'&&place==='freezer')place='fridge';
+  add('stock',{kind,ml,place},t)}
+function rStock(){
+  const items=ST().map(i=>({i,exp:stockLimit(i)})).sort((a,b)=>a.exp-b.exp);
+  let h=`<div class="card"><h2>Добавить порцию</h2><div class="row"><select id="sk" onchange="document.querySelector('#sp option[value=freezer]').disabled=this.value==='formula';if(this.value==='formula'&&$('#sp').value==='freezer')$('#sp').value='fridge'"><option value="milk">🥛 Сцеженное молоко</option><option value="formula">🍼 Приготовленная смесь</option></select><input id="sm" type="number" inputmode="numeric" placeholder="мл"></div><div class="row" style="margin-top:8px"><select id="sp"><option value="room">Комнатная температура</option><option value="fridge">Холодильник</option><option value="freezer">Морозилка</option></select></div><label>Когда сцежено или приготовлено</label><input id="st" type="datetime-local" value="${inputVal(Date.now())}" max="${inputVal(Date.now())}"><button class="act b-milk" style="width:100%;margin-top:10px" onclick="addStock()">Добавить в запасы</button></div>`;
+  h+=items.length?items.map(x=>stockCard(x.i)).join(''):`<div class="card mute">Запасов нет. Добавьте сцеженное молоко или приготовленную смесь, приложение будет считать, сколько их ещё можно хранить.</div>`;
+  h+=`<div class="card"><h2>Сколько можно хранить</h2><table><tr><th></th><th>Молоко</th><th>Смесь</th></tr><tr><td>Комната (до 25 °C)</td><td>4 ч</td><td>2 ч</td></tr><tr><td>Холодильник (до 4 °C)</td><td>4 дня</td><td>24 ч</td></tr><tr><td>Морозилка</td><td>6 мес</td><td>нельзя</td></tr><tr><td>Разморожено (в холодильнике)</td><td>24 ч</td><td>—</td></tr><tr><td>После подогрева</td><td>2 ч</td><td>1 ч</td></tr></table><div class="note">Недопитое после кормления выливайте: слюна малыша портит молоко и смесь. Разогретое повторно не греют и не замораживают. Размороженное молоко обратно в морозилку не кладут. Греть на водяной бане или в тёплой воде, не в микроволновке. Сроки для здоровых доношенных детей. Для недоношенных и болеющих они короче, спросите врача. Сомневаетесь, лучше вылить.</div></div>`;
+  return h}
+setInterval(()=>{if(tab==='stock'&&S&&!/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))render()},60000);
+
+/* ---------- живые таймеры ---------- */
+function updateLive(){
+  if(!S)return;
+  const a=Math.floor((Date.now()-S.birth)/864e5),hh=Math.floor((Date.now()-S.birth)/36e5)%24;
+  $('#hage').textContent='Возраст: '+a+' сут. '+hh+' ч · '+dol()+'-е сутки жизни';
+  const el=$('#since');
+  if(el){const st=feedStarts(EV()),last=st[st.length-1];
+    if(last){const ms=Date.now()-last;el.textContent=dur(ms)+' назад';el.className='big '+(ms>3*36e5?'warn':ms>2.5*36e5?'':'ok');
+      $('#next').textContent=ms>3*36e5?'Пора кормить (прошло больше 3 часов)':'Следующее ориентировочно к '+hm(last+3*36e5)+' (начало было в '+hm(last)+')'}
+    else{el.textContent='нет записей';$('#next').textContent=''}}
+  const clock=(id)=>{const x=$(id);if(x){const s=Math.floor((Date.now()-(+x.dataset.s))/1000);x.textContent=Math.floor(s/60)+':'+pad(s%60)}};
+  clock('#rb');clock('#rs');
+  const hs=$('#hsync');if(hs)hs.textContent=!cloudOn()?'':syncing?'⟳ синхронизация…':S.sync.err?'⚠ нет связи (нажмите)':'☁ синхронизировано'+(S.sync.last?' '+hm(S.sync.last):'');
+}
+setInterval(updateLive,1000);
+
+/* ---------- облако (Firebase, REST) ---------- */
+let syncing=false,kickT=0,httpN=0;const pend={};
+const OVERLAP=6*36e5, PICK=['id','type','t','u','side','sec','ml','g','wet','stool','d','kind','place','w','x'];
+const cloudOn=()=>!!(FB.apiKey&&FB.projectId&&S&&S.sync&&S.sync.code);
+const dbBase=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents';
+const dbName=()=>'projects/'+FB.projectId+'/databases/(default)/documents';
+function kick(){clearTimeout(kickT);if(cloudOn())kickT=setTimeout(sync,1500)}
+function syncNow(){if(!cloudOn())return;if(S.sync.err)alert('Последняя ошибка: '+S.sync.err);sync()}
+window.__httpDone=(id,st,tx)=>{const p=pend[id];delete pend[id];if(p)p(st,tx)};
+function http(method,url,o){o=o||{};const h={'Content-Type':o.type||'application/json'};if(o.token)h.Authorization='Bearer '+o.token;
+  const body=o.raw!=null?o.raw:(o.body?JSON.stringify(o.body):'');
+  return new Promise((res,rej)=>{
+    if(window.Android&&Android.http){const id=++httpN;const to=setTimeout(()=>{delete pend[id];rej(new Error('таймаут'))},30000);
+      pend[id]=(st,tx)=>{clearTimeout(to);st<=0?rej(new Error(tx)):res({status:st,body:tx})};Android.http(id,method,url,JSON.stringify(h),body)}
+    else fetch(url,{method,headers:h,body:body||undefined}).then(r=>r.text().then(tx=>res({status:r.status,body:tx}))).catch(rej)})}
+function enc(o){const f={};for(const k in o){const v=o[k];if(v===null||v===undefined)continue;
+  f[k]=typeof v==='boolean'?{booleanValue:v}:typeof v==='number'?(Number.isInteger(v)?{integerValue:String(v)}:{doubleValue:v}):{stringValue:String(v)}}return f}
+function dec(f){const o={};for(const k in f){const v=f[k];o[k]=v.integerValue!==undefined?+v.integerValue:v.doubleValue!==undefined?v.doubleValue:v.booleanValue!==undefined?v.booleanValue:v.stringValue!==undefined?v.stringValue:null}return o}
+async function getToken(){
+  const t=S.sync.tok;if(t&&t.exp>Date.now()+60000)return t.id;
+  let r;
+  if(t&&t.ref){r=await http('POST','https://securetoken.googleapis.com/v1/token?key='+FB.apiKey,{type:'application/x-www-form-urlencoded',raw:'grant_type=refresh_token&refresh_token='+encodeURIComponent(t.ref)});
+    if(r.status===200){const j=JSON.parse(r.body);S.sync.tok={id:j.id_token,ref:j.refresh_token,exp:Date.now()+(+j.expires_in)*1000};save(true);return S.sync.tok.id}}
+  r=await http('POST','https://identitytoolkit.googleapis.com/v1/accounts:signUp?key='+FB.apiKey,{body:{returnSecureToken:true}});
+  if(r.status!==200)throw new Error('вход в облако: '+r.status+' '+r.body.slice(0,160));
+  const j=JSON.parse(r.body);S.sync.tok={id:j.idToken,ref:j.refreshToken,exp:Date.now()+(+j.expiresIn)*1000};save(true);return S.sync.tok.id}
+async function sync(){
+  if(syncing||!cloudOn())return;syncing=true;updateLive();
+  try{
+    const tk=await getToken(),fam=dbBase()+'/families/'+S.sync.code,famN=dbName()+'/families/'+S.sync.code;
+    let chg=false;
+    const ok=r=>{if(r.status===401||r.status===403)S.sync.tok=null;if(r.status>=400)throw new Error(r.status+' '+r.body.slice(0,160))};
+    /* 1. забрать чужие записи */
+    const q=await http('POST',fam+':runQuery',{token:tk,body:{structuredQuery:{from:[{collectionId:'events'}],where:{fieldFilter:{field:{fieldPath:'u'},op:'GREATER_THAN',value:{integerValue:String(S.sync.pull||0)}}}}}});ok(q);
+    let maxU=0;
+    JSON.parse(q.body).forEach(x=>{if(!x.document)return;const r=dec(x.document.fields||{});r.id=x.document.name.split('/').pop();maxU=Math.max(maxU,r.u||0);
+      const i=S.ev.findIndex(e=>e.id===r.id);
+      if(i<0||r.u>S.ev[i].u){const n={};PICK.forEach(k=>{if(r[k]!==undefined&&r[k]!==null)n[k]=r[k]});if(i<0)S.ev.push(n);else S.ev[i]=n;chg=true}});
+    if(maxU)S.sync.pull=Math.max(S.sync.pull||0,maxU-OVERLAP);
+    /* 2. профиль и идущие таймеры */
+    const pr=await http('GET',fam+'/meta/profile',{token:tk});
+    if(pr.status===200){const r=dec(JSON.parse(pr.body).fields||{});if(r.u>(S.pu||0)){S.name=r.name||'';if(r.birth)S.birth=r.birth;S.bw=r.bw||null;S.pu=r.u;S.pd=0;chg=true}}
+    else if(pr.status===404){S.pd=1;S.pu=S.pu||Date.now()}else ok(pr);
+    const rn=await http('GET',fam+'/meta/run',{token:tk});
+    if(rn.status===200){const r=dec(JSON.parse(rn.body).fields||{});if(r.u>(S.ru||0)){S.run={breast:r.bStart?{side:r.bSide||'L',start:r.bStart}:null,sleep:r.sleep||null};S.ru=r.u;S.rd=0;chg=true}}
+    else if(rn.status===404){S.rd=1;S.ru=S.ru||Date.now()}else ok(rn);
+    /* 3. отправить свои изменения */
+    const w=[],sent=[];
+    S.ev.filter(e=>e.dirty).forEach(e=>{const o={};PICK.forEach(k=>o[k]=e[k]);w.push({update:{name:famN+'/events/'+e.id,fields:enc(o)}});sent.push([e,e.u])});
+    let pP=null,pR=null;
+    if(S.pd){pP=S.pu;w.push({update:{name:famN+'/meta/profile',fields:enc({name:S.name||'',birth:S.birth,bw:S.bw||null,u:S.pu})}})}
+    if(S.rd){pR=S.ru;w.push({update:{name:famN+'/meta/run',fields:enc({bSide:S.run.breast?S.run.breast.side:'',bStart:S.run.breast?S.run.breast.start:0,sleep:S.run.sleep||0,u:S.ru})}})}
+    for(let i=0;i<w.length;i+=100){const c=await http('POST',dbBase()+':commit',{token:tk,body:{writes:w.slice(i,i+100)}});ok(c)}
+    sent.forEach(p=>{if(p[0].u===p[1])delete p[0].dirty});
+    if(pP!==null&&S.pu===pP)S.pd=0;if(pR!==null&&S.ru===pR)S.rd=0;
+    S.sync.last=Date.now();S.sync.err='';save(true);
+    if(chg&&!/^(INPUT|SELECT|TEXTAREA)$/.test((document.activeElement||{}).tagName||''))render();
+  }catch(e){S.sync.err=String(e&&e.message||e);save(true)}
+  finally{syncing=false;updateLive()}
+}
+setInterval(()=>{if(!document.hidden)sync()},15000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)sync()});
+const fmtCode=c=>c.replace(/(.{4})(?=.)/g,'$1-');
+function genCode(){const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=new Uint8Array(12);crypto.getRandomValues(b);return Array.from(b,x=>A[x%32]).join('')}
+function enableCloud(){S.sync.code=genCode();S.sync.pull=0;S.ev.forEach(e=>e.dirty=1);S.pd=1;S.pu=S.pu||Date.now();S.rd=1;S.ru=S.ru||Date.now();save();sync()}
+function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  if(c.length!==12){alert('Код состоит из 12 символов, например ABCD-EFGH-JK23');return false}
+  const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
+  S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
+
+/* ---------- настройки ---------- */
+function openSettings(first){
+  const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
+  const o=document.createElement('div');o.className='ov';
+  const join=`<label>Подключиться к коду с другого телефона</label><div class="row"><input id="cin" placeholder="XXXX-XXXX-XXXX" autocapitalize="characters"><button class="act b-milk" id="cjoin" style="flex:0 0 auto;padding:10px 16px;min-height:0">Подключить</button></div>`;
+  let cloud='';
+  if(!(FB.apiKey&&FB.projectId))cloud='<div class="note">Облако не настроено: общие записи на нескольких телефонах недоступны.</div>';
+  else if(S&&S.sync.code)cloud=`<label>Общий код семьи (облако)</label><div class="big" style="font-size:24px;letter-spacing:.06em">${fmtCode(S.sync.code)}</div><div class="mute" style="font-size:13px;margin:4px 0 8px">Введите этот код на втором телефоне. Никому его не показывайте: по коду открываются все записи.</div><div class="row"><button class="sec" id="cnow">Синхронизировать</button><button class="sec" id="coff">Отключить</button></div>`;
+  else if(first&&!S)cloud=join;
+  else cloud=`<label>Облако</label><button class="sec" id="con" style="width:100%">☁ Включить синхронизацию (создать код)</button>`+join;
+  o.innerHTML=`<div class="card"><h2 style="margin-bottom:4px">${first?'Первый запуск':'Настройки'}</h2><label>Имя малыша</label><input id="sn" value="${esc(cur.name)}" placeholder="необязательно"><label>Дата и время рождения</label><input id="sb" type="datetime-local" value="${inputVal(cur.birth)}" max="${inputVal(Date.now())}"><label>Вес при рождении, г</label><input id="sw" type="number" inputmode="numeric" value="${cur.bw||''}" placeholder="например 3500"><div class="row" style="margin-top:14px"><button class="act b-milk" id="ssave">Сохранить</button>${first?'':'<button class="sec" id="scancel">Закрыть</button>'}</div><div style="border-top:1px solid var(--line);margin-top:14px">${cloud}</div>${first?'':'<button class="sec" id="swipe" style="width:100%;margin-top:12px;color:var(--warn)">Стереть все записи</button>'}</div>`;
+  document.body.appendChild(o);
+  const $o=x=>o.querySelector(x);
+  $o('#ssave').onclick=()=>{
+    const b=new Date($o('#sb').value).getTime();
+    if(isNaN(b)){alert('Укажите дату рождения');return}
+    const w=Math.round(+$o('#sw').value)||null;
+    S=S||newState();
+    S.name=$o('#sn').value.trim();S.birth=b;S.bw=w;S.pu=Date.now();S.pd=1;save();o.remove();render()};
+  if($o('#scancel'))$o('#scancel').onclick=()=>o.remove();
+  if($o('#swipe'))$o('#swipe').onclick=()=>{if(confirm(cloudOn()?'Удалить все записи на ВСЕХ подключённых телефонах?':'Удалить все записи без возможности восстановления?')){S.ev.forEach(e=>{e.d=1;e.u=Date.now();e.dirty=1});S.run={breast:null,sleep:null};touchRun();save();o.remove();render()}};
+  if($o('#con'))$o('#con').onclick=()=>{if(!S){alert('Сначала сохраните данные малыша');return}enableCloud();o.remove();openSettings(false)};
+  if($o('#cjoin'))$o('#cjoin').onclick=()=>{if(joinCode($o('#cin').value)){o.remove();render()}};
+  if($o('#cnow'))$o('#cnow').onclick=()=>{sync();o.remove()};
+  if($o('#coff'))$o('#coff').onclick=()=>{if(confirm('Отключить облако на этом телефоне? Записи останутся здесь.')){S.sync.code='';S.sync.tok=null;save(true);o.remove();render()}};
+}
+
+/* ---------- инструкции ---------- */
+const GUIDE=`
+<div class="card"><h2>Как кормить: подход Комаровского</h2>
+<div class="note">Это пересказ общих позиций педиатра Е. О. Комаровского о вскармливании новорождённых своими словами, не цитаты. Его принципы совпадают с мейнстримом: кормление по требованию, внимание к весу и подгузникам. Если у малыша желтуха, он сонный или теряет вес, действуйте по указаниям вашего педиатра.</div>
+<details open><summary>1. Главный принцип: по требованию, а не по часам</summary>
+<ul><li>Малыш просит еду сам: ищет грудь, чмокает, водит головой. Плач — поздний сигнал.</li>
+<li>Строгий график и взвешивание «сколько съел» не нужны. Объём ребёнок регулирует сам.</li>
+<li>В первые дни частое прикладывание (в среднем 8–12 раз в сутки) запускает и наращивает молоко. Чем чаще грудь опорожняется, тем больше её прибывает.</li>
+<li>Ночью кормить можно и нужно, если малыш просит. Отдельного «ночного перерыва» в первые недели нет.</li></ul></details>
+<details><summary>2. Как приложить к груди</summary>
+<ol><li>Сядьте или лягте удобно. Спина и рука опираются, плечи расслаблены.</li>
+<li>Малыш повёрнут к вам всем корпусом («живот к животу»), ухо, плечо и бедро на одной линии. Голову поворачивать вбок не нужно.</li>
+<li>Нос напротив соска. Коснитесь соском верхней губы и дождитесь, пока ротик откроется широко, как при зевке.</li>
+<li>Подносите малыша к груди, а не грудь к малышу. Он должен захватить не только сосок, но и большую часть ареолы, особенно снизу.</li>
+<li>Правильный захват: подбородок прижат к груди, нос свободен, губы вывернуты наружу, щёки круглые, слышно глотки, больно быть не должно.</li>
+<li>Больно или слышно щёлканье: аккуратно вставьте чистый палец в уголок рта, отнимите и приложите заново.</li>
+<li>Позы: колыбелька, из-под руки (удобна после кесарева), лёжа на боку (для ночи).</li></ol></details>
+<details><summary>3. Сколько держать у груди и какую грудь давать</summary>
+<ul><li>Пока сам не отпустит. Обычно 10–30 минут, у ленивых и в первые дни дольше.</li>
+<li>Дайте опорожнить первую грудь, потом предложите вторую. Не просит — не настаивайте.</li>
+<li>Следующее кормление начните с той, которой закончили. Отмечайте в трекере сторону.</li>
+<li>Не нужно мыть грудь перед каждым кормлением: достаточно ежедневного душа.</li></ul></details>
+<details><summary>4. Смешанное вскармливание: грудь + смесь</summary>
+<ul><li>Сначала всегда грудь, потом докорм. Так грудь получает стимул, а смесь добирает недостаток.</li>
+<li>Докорм начинайте с небольшого объёма (20–40 мл на 4-е сутки) и добавляйте по 10–15 мл, пока малыш не успокоится и не отпустит соску сам.</li>
+<li>Чтобы не отучить от груди, в первые недели докармливайте из ложки, чашки или шприца без иглы. Если бутылочка, то с маленьким отверстием, давайте ребёнку сосать медленно, с паузами.</li>
+<li>Смесь разводите строго по инструкции на упаковке: меряйте воду и ложки, не «на глаз». Концентрированную смесь малышу нельзя.</li>
+<li>Остатки смеси после кормления выливайте, на следующее кормление не оставляйте.</li>
+<li>Грудному и смешанно вскармливаемому малышу допаивать водой, чаем или укропной водой не нужно, молоко и смесь покрывают потребность в жидкости.</li>
+<li>По мере прибавления молока докорм сокращайте, ориентируясь на вес и подгузники.</li></ul></details>
+<details><summary>5. Приход молока на 3–5 сутки</summary>
+<ul><li>Сначала идёт молозиво: его мало, но оно очень питательно, этого малышу достаточно.</li>
+<li>Настоящее молоко приходит на 3–5 день, грудь становится тяжёлой и тёплой. Это нормально.</li>
+<li>Прикладывайте чаще, это лучшая профилактика застоя.</li>
+<li>Если грудь каменная и малыш не может взять, сцедите немного молока до мягкости ареолы. Сцеживание «досуха» не нужно: оно вызывает избыток молока и новые застои.</li>
+<li>Мама пьёт, когда хочется пить. Заставлять себя пить литрами необязательно.</li>
+<li>Трещины: проверьте захват, смажьте сосок каплей собственного молока или аптечным кремом по совету врача.</li></ul></details>
+<details><summary>6. Как понять, что малышу хватает</summary>
+<table><tr><th>Сутки жизни</th><th>Мокрых подгузников</th><th>Объём за кормление, ориентир</th></tr>
+<tr><td>1</td><td>1+</td><td>5–10 мл</td></tr><tr><td>2</td><td>2+</td><td>10–20 мл</td></tr><tr><td>3</td><td>3+</td><td>20–35 мл</td></tr><tr><td>4</td><td>4+</td><td>30–60 мл</td></tr><tr><td>5–6</td><td>5+</td><td>45–75 мл</td></tr><tr><td>7</td><td>6+</td><td>60–90 мл</td></tr><tr><td>8–14</td><td>6+</td><td>70–100 мл</td></tr></table>
+<ul><li>Стул: первые дни тёмный (меконий), к 4–5 дню зеленоватый, затем жёлтый, кашицеобразный.</li>
+<li>Вес: потеря в первые дни до 7–10% нормальна, к 10–14 дню вес возвращается к родовому, далее прибавка.</li>
+<li>Малыш после еды спокоен, сам отпускает грудь, между кормлениями спит или бодрствует спокойно.</li>
+<li>Мокрые подгузники и вес — главные показатели. Малыш не прибавляет, а мокрых мало: не ждите, идите к врачу.</li></ul></details>
+<details><summary>7. Сон и режим</summary>
+<ul><li>Режим новорождённому не навязывают: 16–20 часов сна в сутки кусками по 2–4 часа. Свой ритм сложится к 1–2 месяцам.</li>
+<li>В комнате прохладно и влажно: около 18–20 °C и влажность 50–70%. Проветривайте. Перегрев вреден больше, чем лёгкая прохлада.</li>
+<li>Одевайте малыша не теплее, чем одеты вы сами. Руки и ноги могут быть прохладными, это нормально. Потрогайте шею или спинку: должна быть тёплая и сухая.</li>
+<li>Спать на спине на ровном твёрдом матрасе, без подушки, одеял и мягких игрушек.</li>
+<li>Днём не затемняйте и не прекращайте обычные звуки, ночью свет приглушённый и тихо. Так малыш быстрее различит день и ночь.</li>
+<li>Купание, прогулки, воздух: ежедневные прогулки, как только позволит погода и самочувствие мамы.</li></ul></details>
+<details><summary>8. Срыгивание, газики, колики</summary>
+<ul><li>Срыгивание небольшими порциями — норма, если малыш набирает вес и спокоен. Держите столбиком 5–10 минут после еды.</li>
+<li>Колики часты в первые 3 месяца и проходят сами. Помогают: тёплая пелёнка на животик, выкладывание на живот при вас, ношение, спокойная обстановка.</li>
+<li>Менять смесь «просто так» и давать лекарства без назначения врача не нужно.</li></ul></details>
+<details><summary>9. Когда звонить педиатру</summary>
+<ul><li>Меньше мокрых подгузников, чем в таблице, или тёмная концентрированная моча.</li>
+<li>Желтуха усиливается, жёлтыми становятся ноги и живот.</li>
+<li>Малыш вялый, не просыпается на еду, отказывается от груди и смеси.</li>
+<li>Температура выше 38 °C или ниже 36 °C.</li>
+<li>Потеря веса 10% и больше, или вес не растёт после 2 недель.</li>
+<li>Рвота фонтаном, кровь или слизь со зловонием в стуле, сильное вздутие, судороги, одышка.</li></ul></details>
+<details><summary>10. Питание кормящей мамы</summary>
+<ul><li>Строгая диета не нужна. Ешьте обычную разнообразную еду: мясо, рыбу, яйца, крупы, овощи, фрукты, молочные продукты. Комаровский против жёстких запретов «на всякий случай».</li>
+<li>Калорий нужно примерно на 300–500 в сутки больше, чем до беременности. Не садитесь на жёсткую диету: молока от этого не прибавится, а сил станет меньше.</li>
+<li>Пейте, когда хочется пить: вода, чай, компот. Литры «для лактации» не нужны.</li>
+<li>Новые продукты вводите по одному и понемногу, затем 1–2 дня смотрите на малыша. Тревожные признаки: сыпь, зелёный пенистый стул со слизью, кровь в стуле, сильное беспокойство. Тогда уберите продукт и покажитесь педиатру.</li>
+<li>Капуста, бобовые, огурцы и «газообразующие» продукты сами по себе колики не вызывают, отказываться от них заранее не нужно.</li>
+<li>Рыба 2 раза в неделю (лосось, треска, сельдь). Крупных хищных рыб (акула, меч-рыба, крупный тунец) избегайте из-за ртути.</li>
+<li>Кофе и крепкий чай: не больше 2–3 чашек в день. От энергетиков лучше отказаться.</li>
+<li>Алкоголь и курение с кормлением несовместимы. Если всё же выпили, подождите минимум 2–3 часа на порцию и не кормите в это время, либо заранее сцедите.</li>
+<li>Цитрусы, клубника, мёд, орехи, шоколад: можно пробовать осторожно и по одному, особенно если в семье нет аллергии.</li>
+<li>Не забывайте про кальций (молочные продукты), железо (мясо, гречка), йод (йодированная соль).</li>
+<li>Лекарства и БАДы только после консультации с врачом, многие переходят в молоко.</li>
+<li>Витамин D малышу обсудите с педиатром: обычно дают 400–500 МЕ в день, в том числе при грудном вскармливании.</li>
+<li>Перекусы под рукой, когда малыш спит: творог, бананы, орехи, каша, яйцо. Отдыхайте, когда спит малыш, это тоже влияет на молоко.</li></ul></details>
+<details><summary>11. Хранение молока и смеси</summary>
+<table><tr><th></th><th>Молоко</th><th>Смесь</th></tr><tr><td>Комната (до 25 °C)</td><td>4 ч</td><td>2 ч</td></tr><tr><td>Холодильник (до 4 °C)</td><td>4 дня</td><td>24 ч</td></tr><tr><td>Морозилка</td><td>6 мес</td><td>нельзя</td></tr><tr><td>Разморожено</td><td>24 ч в холодильнике</td><td>—</td></tr><tr><td>После подогрева</td><td>2 ч</td><td>1 ч</td></tr></table>
+<ul><li>Подписывайте контейнеры датой и временем, объём на порцию 60–120 мл, чтобы не пропадало.</li>
+<li>Греть на водяной бане или в тёплой воде, не в микроволновке. Капните на запястье: должно быть тёплым, не горячим.</li>
+<li>Недопитое после кормления выливайте. Повторно не греть, не замораживать.</li>
+<li>Расслоившееся молоко в холодильнике — норма, аккуратно перемешайте. Кислый запах или комочки — вылить.</li>
+<li>Для недоношенных и больных детей сроки короче, спрашивайте врача.</li></ul>
+<div class="note">Вкладка «Запасы» считает сроки автоматически по этой таблице.</div></details>
+</div>`;
+
+render();
+if(cloudOn())sync();
+</script>
+</body>
+</html>
