@@ -121,8 +121,8 @@ function addWeight(){const g=Math.round(+$('#wg').value);if(!g||g<1500||g>9000){
 
 /* ---------- статистика ---------- */
 function feedStarts(ev){const f=ev.filter(e=>e.type=='breast'||e.type=='formula'||e.type=='pumped').sort((a,b)=>a.t-b.t);const out=[];let last=-1e15;f.forEach(e=>{if(e.t-last>40*60000)out.push(e.t);last=e.t});return out}
-function stats(from,to){const ev=EV().filter(e=>e.t>=from&&e.t<to);let ml=0,pm=0,bm=0,wet=0,st=0,sl=0,ph=0;ev.forEach(e=>{if(e.type=='photo')ph+=e.sec;if(e.type=='formula')ml+=e.ml;if(e.type=='pumped')pm+=e.ml;if(e.type=='breast')bm+=e.sec/60;if(e.type=='diaper'){if(e.wet)wet++;if(e.stool)st++}if(e.type=='sleep')sl+=e.sec*1000});return{feeds:feedStarts(ev).length,ml,pm,ph,bm:Math.round(bm),wet,stool:st,sleep:sl}}
-function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г'}return''}
+function stats(from,to){const ev=EV().filter(e=>e.t>=from&&e.t<to);let ml=0,pm=0,bm=0,wet=0,st=0,sl=0,ph=0,cry=0;ev.forEach(e=>{if(e.type=='cry')cry++;if(e.type=='photo')ph+=e.sec;if(e.type=='formula')ml+=e.ml;if(e.type=='pumped')pm+=e.ml;if(e.type=='breast')bm+=e.sec/60;if(e.type=='diaper'){if(e.wet)wet++;if(e.stool)st++}if(e.type=='sleep')sl+=e.sec*1000});return{feeds:feedStarts(ev).length,cry,ml,pm,ph,bm:Math.round(bm),wet,stool:st,sleep:sl}}
+function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
 
 /* ---------- отрисовка ---------- */
 function render(){
@@ -151,6 +151,7 @@ function rTrack(){
   h+=timeBox();
   h+=`<div class="card"><h2>Грудь</h2><div class="row"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div></div>`;
   h+=`<div class="card"><h2>Смесь, мл</h2><div class="row">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="addFormula(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addFormula($('#fml').value)">Записать</button></div></div>`;
+  h+=rCry(now,d);
   h+=`<div class="card"><h2>Подгузник и сон</h2><div class="row"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div>${S.run.sleep?'':`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`}${!S.run.photo&&EV().some(e=>e.type==='photo'&&e.t>now-7*864e5)?`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="startPhoto()">💡 Включили фотолампу</button></div>`:''}</div>`;
   h+=`<div class="card"><h2>За последние 24 часа</h2><div class="grid"><div><b>${st.feeds}</b><span>кормлений<br>(цель 8–12)</span></div><div><b>${st.ml}</b><span>мл смеси</span></div><div><b>${st.bm}</b><span>мин груди</span></div><div><b class="${wetOk?'ok':'warn'}">${st.wet}</b><span>мокрых<br>(нужно ≥ ${wt})</span></div><div><b>${st.stool}</b><span>стул</span></div><div><b>${dur(st.sleep).replace(' мин','м').replace(' ч ','ч ')}</b><span>сон</span></div></div>${st.pm?`<div class="mute" style="font-size:13px;margin-top:8px">Сцеженного молока из бутылочки: ${st.pm} мл</div>`:''}${wetOk?'':`<div class="note">Мокрых подгузников пока меньше ориентира (${wt} в сутки на ${d}-е сутки). Следите за кормлениями; если так весь день — позвоните педиатру.</div>`}</div>`;
   const last=EV().slice().sort((x,y)=>y.t-x.t).slice(0,5);
@@ -166,13 +167,13 @@ function rHist(){
   const groups={};evs.forEach(e=>{(groups[dayKey(e.t)]=groups[dayKey(e.t)]||[]).push(e)});
   Object.keys(groups).sort().reverse().forEach(k=>{
     const g=groups[k],t0=new Date(g[0].t);t0.setHours(0,0,0,0);const s=stats(t0.getTime(),t0.getTime()+864e5);
-    h+=`<div class="dayh">${dayLabel(g[0].t)}<span>корм. ${s.feeds} · смесь ${s.ml} мл · мокр. ${s.wet} · стул ${s.stool}${s.ph?' · лампа '+dur(s.ph*1000):''}</span></div><div class="card" style="padding:4px 14px">${g.map(evRow).join('')}</div>`;
+    h+=`<div class="dayh">${dayLabel(g[0].t)}<span>корм. ${s.feeds} · смесь ${s.ml} мл · мокр. ${s.wet} · стул ${s.stool}${s.cry?' · плач '+s.cry:''}${s.ph?' · лампа '+dur(s.ph*1000):''}</span></div><div class="card" style="padding:4px 14px">${g.map(evRow).join('')}</div>`;
   });
   return h;
 }
 function copySummary(){
   const now=Date.now(),st=stats(now-864e5,now+1),ev=EV().filter(e=>e.t>=now-864e5).sort((a,b)=>a.t-b.t);
-  const lines=[`${S.name||'Малыш'}, сутки жизни ${dol()}. За 24 часа:`,`кормлений: ${st.feeds}, смеси: ${st.ml} мл, грудь: ${st.bm} мин, мокрых подгузников: ${st.wet}, стул: ${st.stool}, сон: ${dur(st.sleep)}`,''].concat(ev.map(e=>hm(e.t)+' '+evText(e).replace(/^\S+\s/,'')));
+  const lines=[`${S.name||'Малыш'}, сутки жизни ${dol()}. За 24 часа:`,`кормлений: ${st.feeds}, смеси: ${st.ml} мл, грудь: ${st.bm} мин, мокрых подгузников: ${st.wet}, стул: ${st.stool}, сон: ${dur(st.sleep)}${st.cry?', эпизодов плача: '+st.cry:''}`,''].concat(ev.map(e=>hm(e.t)+' '+evText(e).replace(/^\S+\s/,'')));
   const txt=lines.join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>alert('Скопировано')).catch(()=>{prompt('Скопируйте текст:',txt)});
 }
@@ -217,6 +218,36 @@ function rJaun(){
   const recent=EV().filter(e=>e.type==='photo'||e.type==='jaun').sort((a,b)=>b.t-a.t).slice(0,25);
   h+=`<div class="card"><h2>Записи</h2>${recent.length?recent.map(e=>evRow(e).replace('<span class="t">','<span class="t" style="min-width:86px">'+dayLabel(e.t).trim()+'<br>')).join(''):'<div class="mute">Пока пусто.</div>'}</div>`;
   h+=`<div class="card"><h2>Во время фототерапии</h2><ul style="margin:0;padding-left:20px"><li>Глаза закрыты повязкой или очками, малыш раздет до подгузника.</li><li>Кормить 8–12 раз и чаще: молоко помогает выводить билирубин.</li><li>Следите за мокрыми подгузниками и температурой тела. Жидкий зеленоватый стул часто бывает нормой.</li><li>Расстояние до лампы и перерывы только по назначению и инструкции.</li><li>Срочно к врачу: вялость, отказ от еды, температура, обесцвеченный стул, тёмная моча.</li></ul><div class="mute" style="font-size:13px;margin-top:8px">Подробнее в «Гид», раздел 12.</div></div>`;
+  return h}
+
+
+/* ---------- плач ---------- */
+const CRY={hunger:{e:'🍼',t:'Голоден'},diaper:{e:'🧷',t:'Подгузник'},sleepy:{e:'😴',t:'Хочет спать'},gas:{e:'🎈',t:'Животик, газики'},temp:{e:'🌡',t:'Жарко или холодно'},hands:{e:'🤗',t:'Хочет на руки'},unk:{e:'❓',t:'Не понял причину'}};
+function lastT(f){let m=0;EV().forEach(e=>{if(f(e)&&e.t>m)m=e.t});return m}
+function cryHints(now,d){const out=[];
+  const fs=feedStarts(EV()),lf=fs[fs.length-1];
+  if(!lf)out.push({k:'hunger',x:'Кормлений в записях нет: проверьте, не голоден ли малыш.'});
+  else{const m=now-lf;if(m>=3*H)out.push({k:'hunger',x:'С начала последнего кормления прошло '+dur(m)+'. Это дольше ориентира в 3 часа, вероятнее всего голоден. Покормите.'});
+    else if(m>=2*H)out.push({k:'hunger',x:'С последнего кормления '+dur(m)+'. Уже может быть голоден, предложите грудь.'});
+    else if(m<40*60000)out.push({k:'gas',x:'Кормили '+dur(m)+' назад: вероятнее газики или срыгивание. Подержите «столбиком», сделайте лёгкий массаж животика.'});
+    else out.push({k:'hunger',x:'Кормили '+dur(m)+' назад. Голод менее вероятен, но у новорождённых бывают частые короткие кормления.'})}
+  const ld=lastT(e=>e.type==='diaper'),ls=lastT(e=>e.type==='diaper'&&e.stool),lim=d<=5?12*H:24*H;
+  if(!ld||now-ld>=3*H)out.push({k:'diaper',x:ld?'Подгузник не проверяли '+dur(now-ld)+'. Проверьте, может быть мокрый.':'Подгузников в записях нет, проверьте подгузник.'});
+  if(!ls||now-ls>=lim)out.push({k:'gas',x:(ls?'Стула не было '+dur(now-ls)+'.':'Стула в записях нет.')+' Если малыш поджимает ножки и тужится, помогут тёплая пелёнка на животик, выкладывание на животик, велосипед ножками. Нет стула больше суток или животик твёрдый и вздутый: скажите педиатру.'});
+  const sl=EV().filter(e=>e.type==='sleep'),lw=sl.reduce((m,e)=>Math.max(m,e.t+e.sec*1000),0);
+  if(!S.run.sleep&&lw&&now-lw>=90*60000)out.push({k:'sleepy',x:'Не спит уже '+dur(now-lw)+'. Новорождённые устают быстро: затемните комнату, запеленайте, укачайте.'});
+  return out}
+function addCry(why){const m=Math.round(+($('#cm')||{}).value||0);const dd={why};if(m>0&&m<=600)dd.sec=m*60;add('cry',dd)}
+function rCry(now,d){
+  const hints=cryHints(now,d),top=hints.slice(0,3);
+  let h=`<div class="card"><h2>😭 Плачет</h2>`;
+  h+=top.length?`<div style="font-size:14px;margin-bottom:6px"><b>Что проверить сейчас:</b></div><ul style="margin:0 0 8px;padding-left:20px;font-size:14px">${top.map(x=>`<li>${CRY[x.k].e} ${x.x}</li>`).join('')}</ul>`:`<div class="mute" style="font-size:14px;margin-bottom:8px">Покормили недавно, подгузник и сон в порядке. Проверьте температуру, одежду, свет и шум, возможно хочет на руки.</div>`;
+  h+=`<div class="mute" style="font-size:13px;margin-bottom:6px">Что оказалось причиной? Нажмите, чтобы записать:</div><div class="row" style="flex-wrap:wrap">${Object.keys(CRY).map(k=>`<button class="chip" style="min-width:46%" onclick="addCry('${k}')">${CRY[k].e} ${CRY[k].t}</button>`).join('')}</div>`;
+  h+=`<div class="row" style="margin-top:8px"><input id="cm" type="number" inputmode="numeric" placeholder="сколько минут плакал (необязательно)"></div>`;
+  const c=EV().filter(e=>e.type==='cry'&&e.t>now-864e5);
+  if(c.length){const by={};c.forEach(e=>by[e.why||'unk']=(by[e.why||'unk']||0)+1);
+    h+=`<div class="mute" style="font-size:13px;margin-top:8px">За сутки: ${c.length} эп. (${Object.keys(by).map(k=>(CRY[k]||CRY.unk).t.toLowerCase()+' '+by[k]).join(', ')})</div>`}
+  h+=`<div class="note" style="margin-top:8px">Срочно к врачу: плач часами без перерыва и не успокаивается, пронзительный необычный крик, температура от 38 °C, вялость, отказ от еды, рвота фонтаном, твёрдый вздутый живот.</div></div>`;
   return h}
 
 /* ---------- запасы молока и смеси ---------- */
@@ -277,7 +308,7 @@ setInterval(updateLive,1000);
 
 /* ---------- облако (Firebase, REST) ---------- */
 let syncing=false,kickT=0,httpN=0;const pend={};
-const OVERLAP=6*36e5, PICK=['id','type','t','u','side','sec','ml','g','wet','stool','d','kind','place','w','x','bv','z'];
+const OVERLAP=6*36e5, PICK=['id','type','t','u','side','sec','ml','g','wet','stool','d','kind','place','w','x','bv','z','why'];
 const cloudOn=()=>!!(FB.apiKey&&FB.projectId&&S&&S.sync&&S.sync.code);
 const dbBase=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents';
 const dbName=()=>'projects/'+FB.projectId+'/databases/(default)/documents';
@@ -466,6 +497,13 @@ const GUIDE=`
 <li>Стул на фототерапии часто жидкий и зеленоватый, на коже может быть покраснение или лёгкая сыпь. Обычно это проходит само.</li></ul>
 <div class="note">Срочно к врачу: желтушка появилась в первые 24 часа жизни; быстро нарастает или опустилась ниже колен; малыш вялый, плохо ест, трудно будится; температура выше 38 °C или ниже 36 °C; моча тёмная, стул белый или серый; желтушка дольше 2 недель (у недоношенных дольше 3).</div>
 <div class="note">Вкладка «Желтуха» ведёт учёт часов под лампой и анализов билирубина, но не оценивает опасность уровня. Это делает врач.</div></details>
+<details><summary>13. Плач: что проверять</summary>
+<ul><li>Плач у новорождённого — способ сказать о потребности. Чаще всего это голод, мокрый или грязный подгузник, усталость, газики, неудобная температура или желание быть на руках.</li>
+<li>Порядок проверки: 1) когда кормили (прошло 2–3 часа и больше — предложите грудь), 2) подгузник, 3) не перегрет ли и не замёрз ли (рука на шее или груди, не ладони и стопы), 4) давно ли не спит, 5) животик и стул, 6) просто на руки.</li>
+<li>Если стула нет дольше суток (в первые дни дольше 12 часов) или малыш тужится и поджимает ножки: тёплая пелёнка на животик, выкладывание на животик, «велосипед», лёгкий круговой массаж по часовой стрелке. Газоотводную трубку и клизму без совета врача не ставьте.</li>
+<li>Колики: плач по вечерам, малыш краснеет и поджимает ножки, при этом растёт, ест и мочится нормально. Обычно появляются с 2–3 недели и проходят к 3–4 месяцам. Помогают держать «столбиком» после кормления, тёплая пелёнка, укачивание, белый шум.</li>
+<li>Подсказка на главном экране не ставит диагноз: она считается только по времени с последних записей. Записывайте, что оказалось причиной, так со временем станет видно закономерности.</li></ul>
+<div class="note">Срочно к врачу: плач часами без перерыва и ничем не успокаивается, необычный пронзительный крик или слабый стон, температура от 38 °C, вялость, отказ от еды, рвота фонтаном или с зеленью, твёрдый вздутый живот, кровь в стуле.</div></details>
 </div>`;
 
 render();
