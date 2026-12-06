@@ -86,7 +86,7 @@ const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;',
 const KEY='babytracker.v1';
 /* Настройки Firebase для синхронизации между телефонами. Пусто = облако выключено. */
 const FB={apiKey:'AIzaSyCiJuPFZMYKVRylZt6I5Su75S-wH1OXw4Y',projectId:'baby-tracker-caf81'};
-let S=load(), tab='track', timeOther=false, timeVal='';
+let S=load(), tab='track', timeOther=false, timeVal='', timeEnd='';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function newState(){return{name:'',birth:Date.now(),bw:null,ev:[],run:{breast:null,sleep:null},sync:{code:'',pull:0,tok:null,last:0,err:''},pu:0,pd:0,ru:0,rd:0}}
 function load(){try{const x=JSON.parse(localStorage.getItem(KEY));if(!(x&&x.ev))return null;
@@ -109,13 +109,21 @@ const wetTarget=d=>Math.max(1,Math.min(d,6));
 
 /* ---------- события ---------- */
 function when(){if(timeOther&&timeVal){const t=new Date(timeVal).getTime();if(!isNaN(t))return Math.min(t,Date.now())}return Date.now()}
-function add(type,data,t,id){if(id)S.ev=S.ev.filter(e=>e.id!==id);S.ev.push(Object.assign({id:id||uid(),t:t==null?when():t,type,u:Date.now(),dirty:1},data));timeOther=false;save();render()}
+function add(type,data,t,id){if(id)S.ev=S.ev.filter(e=>e.id!==id);S.ev.push(Object.assign({id:id||uid(),t:t==null?when():t,type,u:Date.now(),dirty:1},data));timeOther=false;timeEnd='';save();render()}
 function del(id){if(confirm('Удалить запись?')){const e=S.ev.find(x=>x.id===id);if(e){e.d=1;e.u=Date.now();e.dirty=1}save();render()}}
 function touchRun(){S.ru=Date.now();S.rd=1}
-function startBreast(side){if(S.run.breast)return;S.run.breast={side,start:when()};timeOther=false;touchRun();save();render()}
+function endT(st){if(!(timeOther&&timeEnd))return 0;const e=new Date(timeEnd).getTime();if(isNaN(e)||e<=st||e>Date.now()+6e4){alert('Конец должен быть позже начала и не в будущем');return -1}return e}
+function stopAgo(k){const run=k==='breast'?S.run.breast:S.run[k],st=k==='breast'?run&&run.start:run;if(!st)return;
+  const m=prompt('Сколько минут назад закончили?','0');if(m===null)return;const a=+String(m).replace(',','.');if(isNaN(a)||a<0){alert('Введите число минут, например 10');return}
+  const e=Date.now()-a*6e4;if(e<=st){alert('Конец раньше начала. Проверьте число минут.');return}
+  const sec=Math.round((e-st)/1000);
+  if(k==='breast'){S.run.breast=null;touchRun();add('breast',{side:run.side,sec:Math.max(30,sec)},st,'b'+st+run.side)}
+  else if(k==='sleep'){S.run.sleep=null;touchRun();add('sleep',{sec:Math.max(60,sec)},st,'s'+st)}
+  else{S.run.photo=null;touchRun();add('photo',{sec:Math.max(60,sec)},st,'p'+st)}}
+function startBreast(side){if(S.run.breast)return;const st0=when(),e0=endT(st0);if(e0<0)return;if(e0){add('breast',{side,sec:Math.max(30,Math.round((e0-st0)/1000))},st0,'b'+st0+side);return}S.run.breast={side,start:st0};timeOther=false;timeEnd='';touchRun();save();render()}
 function stopBreast(){const r=S.run.breast;if(!r)return;S.run.breast=null;touchRun();add('breast',{side:r.side,sec:Math.max(30,Math.round((Date.now()-r.start)/1000))},r.start,'b'+r.start+r.side)}
 function cancelBreast(){S.run.breast=null;touchRun();save();render()}
-function toggleSleep(){if(S.run.sleep){const s=S.run.sleep;S.run.sleep=null;touchRun();add('sleep',{sec:Math.max(60,Math.round((Date.now()-s)/1000))},s,'s'+s)}else{S.run.sleep=when();timeOther=false;touchRun();save();render()}}
+function toggleSleep(){if(S.run.sleep){const s=S.run.sleep;S.run.sleep=null;touchRun();add('sleep',{sec:Math.max(60,Math.round((Date.now()-s)/1000))},s,'s'+s)}else{const st=when(),e=endT(st);if(e<0)return;if(e){add('sleep',{sec:Math.max(60,Math.round((e-st)/1000))},st,'s'+st);return}S.run.sleep=st;timeOther=false;timeEnd='';touchRun();save();render()}}
 function addFormula(ml){ml=Math.round(+ml);if(!ml||ml<1||ml>300){alert('Введите объём от 1 до 300 мл');return}add('formula',{ml})}
 function addDiaper(w,s){add('diaper',{wet:w,stool:s})}
 function addWeight(){const g=Math.round(+$('#wg').value);if(!g||g<1500||g>9000){alert('Вес в граммах, например 3350');return}add('weight',{g})}
@@ -136,7 +144,7 @@ function render(){
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();scrollTo(0,0)});
 
-function timeBox(){return `<div class="card"><label style="margin:0"><input type="checkbox" id="tother" ${timeOther?'checked':''} style="width:auto;margin-right:8px" onchange="timeOther=this.checked;if(timeOther&&!timeVal)timeVal=inputVal(Date.now());render()">Записать задним числом</label>${timeOther?`<input type="datetime-local" value="${timeVal||inputVal(Date.now())}" max="${inputVal(Date.now())}" onchange="timeVal=this.value" style="margin-top:8px">`:''}</div>`}
+function timeBox(dur){return `<div class="card"><label style="margin:0"><input type="checkbox" id="tother" ${timeOther?'checked':''} style="width:auto;margin-right:8px" onchange="timeOther=this.checked;if(!this.checked)timeEnd='';if(timeOther&&!timeVal)timeVal=inputVal(Date.now());render()">Записать задним числом</label>${timeOther?`<label style="margin-top:8px">${dur?'Начало':'Время'}</label><input type="datetime-local" value="${timeVal||inputVal(Date.now())}" max="${inputVal(Date.now())}" onchange="timeVal=this.value">${dur?`<label style="margin-top:8px">Конец (пусто, если ещё идёт)</label><input type="datetime-local" value="${timeEnd}" max="${inputVal(Date.now())}" onchange="timeEnd=this.value">`:''}`:''}</div>`}
 
 function rTrack(){
   const now=Date.now(),d=dol(),[a,b]=volRange(d),wt=wetTarget(d);
@@ -146,9 +154,9 @@ function rTrack(){
   const stk=ST().map(i=>({i,exp:stockLimit(i)})).sort((a,b)=>a.exp-b.exp);
   if(stk.length){const f=stk[0],rem=f.exp-now,bad=stk.filter(x=>x.exp<=now).length;
     h+=`<div class="card" onclick="tab='stock';render()" style="cursor:pointer;border-left:6px solid ${bad?'var(--warn)':rem<H?'var(--dia)':'var(--ok)'}"><b>🥛 В запасах: ${stk.length}</b>${bad?` <span class="warn">· испортилось: ${bad}, вылейте</span>`:''}<div class="mute" style="font-size:14px">Ближайшее: ${f.i.kind==='milk'?'молоко':'смесь'} ${f.i.ml} мл, ${rem<=0?'срок вышел':'ещё '+left(rem)}</div></div>`}
-  if(S.run.breast)h+=`<div class="banner b-breast"><div>🤱 Кормление грудью, ${S.run.breast.side=='L'?'левая':'правая'}<br><b id="rb" data-s="${S.run.breast.start}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="stopBreast()">Готово</button><button class="sec" onclick="cancelBreast()">Отмена</button></div></div>`;
-  if(S.run.photo)h+=`<div class="banner b-dia"><div>💡 Фотолампа включена<br><b id="rp" data-s="${S.run.photo}">0:00</b></div><button class="act b-stop" style="flex:0 0 auto" onclick="stopPhoto()">Выключили</button></div>`;
-  if(S.run.sleep)h+=`<div class="banner b-sleep"><div>😴 Малыш спит<br><b id="rs" data-s="${S.run.sleep}">0:00</b></div><button class="act b-stop" style="flex:0 0 auto" onclick="toggleSleep()">Проснулся</button></div>`;
+  if(S.run.breast)h+=`<div class="banner b-breast"><div>🤱 Кормление грудью, ${S.run.breast.side=='L'?'левая':'правая'}<br><b id="rb" data-s="${S.run.breast.start}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="stopBreast()">Готово</button><button class="sec" onclick="stopAgo('breast')">Закончили раньше</button><button class="sec" onclick="cancelBreast()">Отмена</button></div></div>`;
+  if(S.run.photo)h+=`<div class="banner b-dia"><div>💡 Фотолампа включена<br><b id="rp" data-s="${S.run.photo}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="stopPhoto()">Выключили</button><button class="sec" onclick="stopAgo('photo')">Закончили раньше</button></div></div>`;
+  if(S.run.sleep)h+=`<div class="banner b-sleep"><div>😴 Малыш спит<br><b id="rs" data-s="${S.run.sleep}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="toggleSleep()">Проснулся</button><button class="sec" onclick="stopAgo('sleep')">Закончили раньше</button></div></div>`;
   h+=rMenu(now,d);
   h+=`<div class="card"><h2>За последние 24 часа</h2><div class="grid"><div><b>${st.feeds}</b><span>кормлений<br>(цель 8–12)</span></div><div><b>${st.ml}</b><span>мл смеси</span></div><div><b>${st.bm}</b><span>мин груди</span></div><div><b class="${wetOk?'ok':'warn'}">${st.wet}</b><span>мокрых<br>(нужно ≥ ${wt})</span></div><div><b>${st.stool}</b><span>стул</span></div><div><b>${dur(st.sleep).replace(' мин','м').replace(' ч ','ч ')}</b><span>сон</span></div></div>${st.pm?`<div class="mute" style="font-size:13px;margin-top:8px">Сцеженного молока из бутылочки: ${st.pm} мл</div>`:''}${wetOk?'':`<div class="note">Мокрых подгузников пока меньше ориентира (${wt} в сутки на ${d}-е сутки). Следите за кормлениями; если так весь день — позвоните педиатру.</div>`}</div>`;
   const last=EV().slice().sort((x,y)=>y.t-x.t).slice(0,5);
@@ -184,7 +192,7 @@ function rWeight(){
 
 /* ---------- желтушка и фотолампа ---------- */
 const ZONES=['','1 — лицо и шея','2 — до пупка','3 — до колен','4 — руки и голени','5 — ладони и стопы'];
-function startPhoto(){if(S.run.photo)return;S.run.photo=when();timeOther=false;touchRun();save();render()}
+function startPhoto(){if(S.run.photo)return;const st=when(),e=endT(st);if(e<0)return;if(e){add('photo',{sec:Math.max(60,Math.round((e-st)/1000))},st,'p'+st);return}S.run.photo=st;timeOther=false;timeEnd='';touchRun();save();render()}
 function stopPhoto(){const p=S.run.photo;if(!p)return;S.run.photo=null;touchRun();add('photo',{sec:Math.max(60,Math.round((Date.now()-p)/1000))},p,'p'+p)}
 function cancelPhoto(){S.run.photo=null;touchRun();save();render()}
 function addPhotoManual(){const t=new Date($('#pst').value).getTime(),m=Math.round(+$('#pdm').value);
@@ -206,8 +214,8 @@ function rJaun(){
   let h=`<div class="card"><h2>Под лампой за последние 24 часа</h2><div class="big">${dur(ms)}</div>`;
   if(target){const pct=Math.min(100,Math.round(ms/target*100));h+=`<div class="mute" style="margin:4px 0">Назначено врачом: ${S.jt} ч в сутки</div><div style="background:var(--bg);border-radius:8px;height:12px;overflow:hidden"><div style="width:${pct}%;height:100%;background:${pct>=100?'var(--ok)':'var(--dia)'}"></div></div><div class="mute" style="font-size:13px;margin-top:4px">${pct}% · ${ms>=target?'назначенное время выполнено':'осталось ещё '+dur(target-ms)}</div>`}
   h+=`<label>Сколько часов в сутки назначил врач (необязательно)</label><input type="number" step="0.5" min="0" max="24" value="${S.jt||''}" placeholder="например 12" onchange="setTarget(this.value)"></div>`;
-  if(S.run.photo)h+=`<div class="banner b-dia"><div>💡 Фотолампа включена<br><b id="rp" data-s="${S.run.photo}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="stopPhoto()">Выключили</button><button class="sec" onclick="cancelPhoto()">Отмена</button></div></div>`;
-  else h+=timeBox()+`<div class="card"><button class="act b-dia" style="width:100%" onclick="startPhoto()">💡 Включили фотолампу</button><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда малыша положили под лампу, и «Выключили», когда сеанс закончился. Перерыв на кормление записывайте как отдельные сеансы.</div></div>`;
+  if(S.run.photo)h+=`<div class="banner b-dia"><div>💡 Фотолампа включена<br><b id="rp" data-s="${S.run.photo}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="stopPhoto()">Выключили</button><button class="sec" onclick="stopAgo('photo')">Закончили раньше</button><button class="sec" onclick="cancelPhoto()">Отмена</button></div></div>`;
+  else h+=timeBox(true)+`<div class="card"><button class="act b-dia" style="width:100%" onclick="startPhoto()">💡 Включили фотолампу</button><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда малыша положили под лампу, и «Выключили», когда сеанс закончился. Перерыв на кормление записывайте как отдельные сеансы.</div></div>`;
   h+=`<div class="card"><h2>Сеанс задним числом</h2><div class="row"><input id="pst" type="datetime-local" value="${inputVal(now-36e5)}" max="${inputVal(now)}"><input id="pdm" type="number" inputmode="numeric" placeholder="минут"></div><button class="sec" style="width:100%;margin-top:8px" onclick="addPhotoManual()">Добавить сеанс</button></div>`;
   h+=`<div class="card"><h2>Билирубин и цвет кожи</h2><div class="row"><input id="jb" type="number" step="0.1" inputmode="decimal" placeholder="билирубин"><select id="ju"><option value="umol">мкмоль/л</option><option value="mg">мг/дл</option></select></div><label>Оценка цвета кожи (на дневном свете)</label><select id="jz"><option value="0">не оценивал</option>${ZONES.slice(1).map((z,i)=>`<option value="${i+1}">зона ${z}</option>`).join('')}</select><button class="act b-dia" style="width:100%;margin-top:10px" onclick="addJaun()">Записать</button><div class="note">Опасный уровень зависит от возраста в часах и от факторов риска. Это решает врач по таблице, приложение уровень не оценивает. Показывайте график врачу. Цвет кожи на глаз ненадёжен, ориентируйтесь на анализ.</div></div>`;
   const ms2=EV().filter(e=>e.type==='jaun'&&e.bv).sort((a,b)=>a.t-b.t);
@@ -246,14 +254,14 @@ function rMenu(now,d){
   let h=`<div class="menu">${items.map(([k,e,t])=>`<button class="mb${sub===k?' on':''}" onclick="setSub('${k}')"><span>${e}</span>${t}</button>`).join('')}</div>`;
   if(sub==='feed'){
     h+=`<div class="card"><div class="row"><button class="seg${fsub==='breast'?' on':''}" onclick="setF('breast')">🤱 Грудь</button><button class="seg${fsub==='formula'?' on mon':''}" onclick="setF('formula')">🍼 Смесь</button></div>`;
-    if(fsub==='breast')h+=timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div>`;
+    if(fsub==='breast')h+=timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div>`;
     else if(fsub==='formula')h+=timeBox()+`<div class="row" style="margin-top:8px">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="addFormula(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addFormula($('#fml').value)">Записать</button></div>`;
     else h+=`<div class="mute" style="font-size:14px;margin-top:8px">Выберите, чем кормили. Ориентир за одно кормление: ${volRange(d).join('–')} мл.</div>`;
     h+=remCard()+`</div>`}
   else if(sub==='dia')h+=`<div class="card">`+timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div></div>`;
-  else if(sub==='sleep')h+=`<div class="card">`+(S.run.sleep?`<div class="mute">Малыш спит, кнопка «Проснулся» в плашке выше.</div>`:timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`)+`</div>`;
+  else if(sub==='sleep')h+=`<div class="card">`+(S.run.sleep?`<div class="mute">Малыш спит, кнопка «Проснулся» в плашке выше.</div>`:timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`)+`</div>`;
   else if(sub==='cry')h+=rCry(now,d);
-  else if(sub==='lamp')h+=`<div class="card">`+(S.run.photo?`<div class="mute">Лампа включена, кнопка «Выключили» в плашке выше.</div>`:timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="startPhoto()">💡 Включили фотолампу</button></div>`)+`</div>`;
+  else if(sub==='lamp')h+=`<div class="card">`+(S.run.photo?`<div class="mute">Лампа включена, кнопка «Выключили» в плашке выше.</div>`:timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="startPhoto()">💡 Включили фотолампу</button></div>`)+`</div>`;
   else if(sub==='mom')h+=rMom(now);
   return h}
 
