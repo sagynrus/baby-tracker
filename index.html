@@ -124,6 +124,7 @@ function startBreast(side){if(S.run.breast)return;const st0=when(),e0=endT(st0);
 function stopBreast(){const r=S.run.breast;if(!r)return;S.run.breast=null;touchRun();add('breast',{side:r.side,sec:Math.max(30,Math.round((Date.now()-r.start)/1000))},r.start,'b'+r.start+r.side)}
 function cancelBreast(){S.run.breast=null;touchRun();save();render()}
 function toggleSleep(){if(S.run.sleep){const s=S.run.sleep;S.run.sleep=null;touchRun();add('sleep',{sec:Math.max(60,Math.round((Date.now()-s)/1000))},s,'s'+s)}else{const st=when(),e=endT(st);if(e<0)return;if(e){add('sleep',{sec:Math.max(60,Math.round((e-st)/1000))},st,'s'+st);return}S.run.sleep=st;timeOther=false;timeEnd='';touchRun();save();render()}}
+function addPumped(ml){ml=Math.round(+ml);if(!ml||ml<1||ml>300){alert('Введите объём от 1 до 300 мл');return}add('pumped',{ml})}
 function addFormula(ml){ml=Math.round(+ml);if(!ml||ml<1||ml>300){alert('Введите объём от 1 до 300 мл');return}add('formula',{ml})}
 function addDiaper(w,s){add('diaper',{wet:w,stool:s})}
 function addWeight(){const g=Math.round(+$('#wg').value);if(!g||g<1500||g>9000){alert('Вес в граммах, например 3350');return}add('weight',{g})}
@@ -172,13 +173,13 @@ function rHist(){
   const groups={};evs.forEach(e=>{(groups[dayKey(e.t)]=groups[dayKey(e.t)]||[]).push(e)});
   Object.keys(groups).sort().reverse().forEach(k=>{
     const g=groups[k],t0=new Date(g[0].t);t0.setHours(0,0,0,0);const s=stats(t0.getTime(),t0.getTime()+864e5);
-    h+=`<div class="dayh">${dayLabel(g[0].t)}<span>корм. ${s.feeds} · смесь ${s.ml} мл · мокр. ${s.wet} · стул ${s.stool}${s.cry?' · плач '+s.cry:''}${s.ph?' · лампа '+dur(s.ph*1000):''}</span></div><div class="card" style="padding:4px 14px">${g.map(evRow).join('')}</div>`;
+    h+=`<div class="dayh">${dayLabel(g[0].t)}<span>корм. ${s.feeds} · смесь ${s.ml} мл${s.pm?' · сцеж. '+s.pm+' мл':''} · мокр. ${s.wet} · стул ${s.stool}${s.cry?' · плач '+s.cry:''}${s.ph?' · лампа '+dur(s.ph*1000):''}</span></div><div class="card" style="padding:4px 14px">${g.map(evRow).join('')}</div>`;
   });
   return h;
 }
 function copySummary(){
   const now=Date.now(),st=stats(now-864e5,now+1),ev=EV().filter(e=>e.t>=now-864e5).sort((a,b)=>a.t-b.t);
-  const lines=[`${S.name||'Малыш'}, сутки жизни ${dol()}. За 24 часа:`,`кормлений: ${st.feeds}, смеси: ${st.ml} мл, грудь: ${st.bm} мин, мокрых подгузников: ${st.wet}, стул: ${st.stool}, сон: ${dur(st.sleep)}${st.cry?', эпизодов плача: '+st.cry:''}`,''].concat(ev.map(e=>hm(e.t)+' '+evText(e).replace(/^\S+\s/,'')));
+  const lines=[`${S.name||'Малыш'}, сутки жизни ${dol()}. За 24 часа:`,`кормлений: ${st.feeds}, смеси: ${st.ml} мл${st.pm?', сцеженного: '+st.pm+' мл':''}, грудь: ${st.bm} мин, мокрых подгузников: ${st.wet}, стул: ${st.stool}, сон: ${dur(st.sleep)}${st.cry?', эпизодов плача: '+st.cry:''}`,''].concat(ev.map(e=>hm(e.t)+' '+evText(e).replace(/^\S+\s/,'')));
   const txt=lines.join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>alert('Скопировано')).catch(()=>{prompt('Скопируйте текст:',txt)});
 }
@@ -253,10 +254,10 @@ function rMenu(now,d){
   if(S.run.breast&&sub==null){sub='feed';fsub='breast'}
   let h=`<div class="menu">${items.map(([k,e,t])=>`<button class="mb${sub===k?' on':''}" onclick="setSub('${k}')"><span>${e}</span>${t}</button>`).join('')}</div>`;
   if(sub==='feed'){
-    h+=`<div class="card"><div class="row"><button class="seg${fsub==='breast'?' on':''}" onclick="setF('breast')">🤱 Грудь</button><button class="seg${fsub==='formula'?' on mon':''}" onclick="setF('formula')">🍼 Смесь</button></div>`;
+    h+=`<div class="card"><div class="row"><button class="seg${fsub==='breast'?' on':''}" onclick="setF('breast')">🤱 Грудь</button><button class="seg${fsub==='formula'?' on mon':''}" onclick="setF('formula')">🍼 Смесь</button><button class="seg${fsub==='pumped'?' on mon':''}" onclick="setF('pumped')">🥛 Сцеженное</button></div>`;
     if(fsub==='breast')h+=timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div>`;
-    else if(fsub==='formula')h+=timeBox()+`<div class="row" style="margin-top:8px">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="addFormula(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addFormula($('#fml').value)">Записать</button></div>`;
-    else h+=`<div class="mute" style="font-size:14px;margin-top:8px">Выберите, чем кормили. Ориентир за одно кормление: ${volRange(d).join('–')} мл.</div>`;
+    else if(fsub==='formula'||fsub==='pumped')h+=timeBox()+`<div class="row" style="margin-top:8px">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="${fsub==='pumped'?'addPumped':'addFormula'}(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="${fsub==='pumped'?'addPumped':'addFormula'}($('#fml').value)">Записать</button></div>`;
+    else h+=`<div class="mute" style="font-size:14px;margin-top:8px">Выберите, чем кормили. Ориентир за одно кормление: ${volRange(d).join('–')} мл. Сцеженное молоко тоже считается кормлением.</div>`;
     h+=remCard()+`</div>`}
   else if(sub==='dia')h+=`<div class="card">`+timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div></div>`;
   else if(sub==='sleep')h+=`<div class="card">`+(S.run.sleep?`<div class="mute">Малыш спит, кнопка «Проснулся» в плашке выше.</div>`:timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`)+`</div>`;
