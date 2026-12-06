@@ -85,7 +85,7 @@ const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KEY='babytracker.v1';
 /* Настройки Firebase для синхронизации между телефонами. Пусто = облако выключено. */
-const FB={apiKey:'',projectId:''};
+const FB={apiKey:'AIzaSyCiJuPFZMYKVRylZt6I5Su75S-wH1OXw4Y',projectId:'baby-tracker-caf81'};
 let S=load(), tab='track', timeOther=false, timeVal='';
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
 function newState(){return{name:'',birth:Date.now(),bw:null,ev:[],run:{breast:null,sleep:null},sync:{code:'',pull:0,tok:null,last:0,err:''},pu:0,pd:0,ru:0,rd:0}}
