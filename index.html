@@ -132,7 +132,7 @@ function render(){
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
   const v=$('#view');
   v.innerHTML=({track:rTrack,hist:rHist,stock:rStock,jaun:rJaun,weight:rWeight,guide:()=>GUIDE})[tab]();
-  updateLive();
+  updateLive();schedRem();
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();scrollTo(0,0)});
 
@@ -219,6 +219,21 @@ function rJaun(){
 
 
 
+
+/* ---------- напоминания о кормлении ---------- */
+const hasAnd=()=>typeof Android!=='undefined'&&Android.remind;
+let remKey='';
+function nextFeed(){if(!S||!S.rem||!S.rem.on)return 0;if(S.run.breast)return 0;const f=feedStarts(EV()),l=f[f.length-1];return l?l+S.rem.h*H:0}
+function schedRem(){if(!hasAnd())return;const t=nextFeed(),k=t&&t>Date.now()?String(t):'';if(k===remKey)return;remKey=k;
+  try{if(k)Android.remind(t,'С начала последнего кормления прошло '+S.rem.h+' ч ('+hm(t-S.rem.h*H)+'). Нажмите, чтобы записать.');else Android.remindCancel()}catch(e){}}
+function setRem(on,h){S.rem=S.rem||{on:false,h:3};if(on!=null)S.rem.on=on;if(h)S.rem.h=+h;if(S.rem.on&&hasAnd())try{Android.askNotif()}catch(e){}remKey='x';save(true);render()}
+function remCard(){const r=S.rem||{on:false,h:3},nx=nextFeed();
+  let h=`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px"><label style="margin:0;display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" ${r.on?'checked':''} onchange="setRem(this.checked)">🔔 Напоминать о кормлении</label>`;
+  if(r.on)h+=`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:0 0 auto;font-size:14px">Через</span><select onchange="setRem(null,this.value)">${[2,2.5,3,3.5,4].map(x=>`<option value="${x}" ${r.h==x?'selected':''}>${x} ч</option>`).join('')}</select><span style="flex:0 0 auto;font-size:14px">после начала кормления</span></div><div class="mute" style="font-size:13px;margin-top:6px">${nx?(nx>Date.now()?'Следующее напоминание в '+hm(nx):'Время уже прошло, запишите кормление, и напоминание поставится заново'):'Появится после первой записи кормления'}</div>`;
+  if(!hasAnd())h+=`<div class="note" style="margin-top:8px">Уведомления работают в приложении для Android. На iPhone и в браузере напоминать нельзя: следите за временем «Следующее» на главном экране.</div>`;
+  else if(r.on)h+=`<div class="mute" style="font-size:12px;margin-top:6px">Если уведомление не пришло, разрешите уведомления для «Малыш» в настройках телефона. На некоторых телефонах нужно отключить экономию заряда для приложения.</div>`;
+  return h+`</div>`}
+
 /* ---------- меню действий ---------- */
 let sub=null,fsub=null;
 function setSub(k){sub=sub===k?null:k;if(sub!=='feed')fsub=null;render()}
@@ -234,7 +249,7 @@ function rMenu(now,d){
     if(fsub==='breast')h+=timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div>`;
     else if(fsub==='formula')h+=timeBox()+`<div class="row" style="margin-top:8px">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="addFormula(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addFormula($('#fml').value)">Записать</button></div>`;
     else h+=`<div class="mute" style="font-size:14px;margin-top:8px">Выберите, чем кормили. Ориентир за одно кормление: ${volRange(d).join('–')} мл.</div>`;
-    h+=`</div>`}
+    h+=remCard()+`</div>`}
   else if(sub==='dia')h+=`<div class="card">`+timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div></div>`;
   else if(sub==='sleep')h+=`<div class="card">`+(S.run.sleep?`<div class="mute">Малыш спит, кнопка «Проснулся» в плашке выше.</div>`:timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`)+`</div>`;
   else if(sub==='cry')h+=rCry(now,d);
