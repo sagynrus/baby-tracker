@@ -34,6 +34,7 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 button.sec{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
 .banner{border-radius:14px;padding:12px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 .banner b{font-size:22px}
+.menu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.mb{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 4px;font-size:14px;font-weight:600;color:var(--ink)}.mb span{display:block;font-size:26px;margin-bottom:2px}.mb.on{background:var(--main);color:#fff;border-color:var(--main)}button.seg{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 4px;font-size:17px;font-weight:600;color:var(--ink)}button.seg.on{background:var(--breast);color:#fff;border-color:var(--breast)}button.seg.mon.on{background:var(--milk);border-color:var(--milk)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .grid div b{display:block;font-size:22px}
 .grid div span{font-size:12px;color:var(--mute)}
@@ -122,7 +123,7 @@ function addWeight(){const g=Math.round(+$('#wg').value);if(!g||g<1500||g>9000){
 /* ---------- статистика ---------- */
 function feedStarts(ev){const f=ev.filter(e=>e.type=='breast'||e.type=='formula'||e.type=='pumped').sort((a,b)=>a.t-b.t);const out=[];let last=-1e15;f.forEach(e=>{if(e.t-last>40*60000)out.push(e.t);last=e.t});return out}
 function stats(from,to){const ev=EV().filter(e=>e.t>=from&&e.t<to);let ml=0,pm=0,bm=0,wet=0,st=0,sl=0,ph=0,cry=0;ev.forEach(e=>{if(e.type=='cry')cry++;if(e.type=='photo')ph+=e.sec;if(e.type=='formula')ml+=e.ml;if(e.type=='pumped')pm+=e.ml;if(e.type=='breast')bm+=e.sec/60;if(e.type=='diaper'){if(e.wet)wet++;if(e.stool)st++}if(e.type=='sleep')sl+=e.sec*1000});return{feeds:feedStarts(ev).length,cry,ml,pm,ph,bm:Math.round(bm),wet,stool:st,sleep:sl}}
-function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
+function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'mw':return'⚖️ Вес мамы '+e.kg+' кг';case'ms':return'😴 Сон мамы '+dur(e.sec*1000);case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
 
 /* ---------- отрисовка ---------- */
 function render(){
@@ -148,11 +149,7 @@ function rTrack(){
   if(S.run.breast)h+=`<div class="banner b-breast"><div>🤱 Кормление грудью, ${S.run.breast.side=='L'?'левая':'правая'}<br><b id="rb" data-s="${S.run.breast.start}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="stopBreast()">Готово</button><button class="sec" onclick="cancelBreast()">Отмена</button></div></div>`;
   if(S.run.photo)h+=`<div class="banner b-dia"><div>💡 Фотолампа включена<br><b id="rp" data-s="${S.run.photo}">0:00</b></div><button class="act b-stop" style="flex:0 0 auto" onclick="stopPhoto()">Выключили</button></div>`;
   if(S.run.sleep)h+=`<div class="banner b-sleep"><div>😴 Малыш спит<br><b id="rs" data-s="${S.run.sleep}">0:00</b></div><button class="act b-stop" style="flex:0 0 auto" onclick="toggleSleep()">Проснулся</button></div>`;
-  h+=timeBox();
-  h+=`<div class="card"><h2>Грудь</h2><div class="row"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div></div>`;
-  h+=`<div class="card"><h2>Смесь, мл</h2><div class="row">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="addFormula(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addFormula($('#fml').value)">Записать</button></div></div>`;
-  h+=rCry(now,d);
-  h+=`<div class="card"><h2>Подгузник и сон</h2><div class="row"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div>${S.run.sleep?'':`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`}${!S.run.photo&&EV().some(e=>e.type==='photo'&&e.t>now-7*864e5)?`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="startPhoto()">💡 Включили фотолампу</button></div>`:''}</div>`;
+  h+=rMenu(now,d);
   h+=`<div class="card"><h2>За последние 24 часа</h2><div class="grid"><div><b>${st.feeds}</b><span>кормлений<br>(цель 8–12)</span></div><div><b>${st.ml}</b><span>мл смеси</span></div><div><b>${st.bm}</b><span>мин груди</span></div><div><b class="${wetOk?'ok':'warn'}">${st.wet}</b><span>мокрых<br>(нужно ≥ ${wt})</span></div><div><b>${st.stool}</b><span>стул</span></div><div><b>${dur(st.sleep).replace(' мин','м').replace(' ч ','ч ')}</b><span>сон</span></div></div>${st.pm?`<div class="mute" style="font-size:13px;margin-top:8px">Сцеженного молока из бутылочки: ${st.pm} мл</div>`:''}${wetOk?'':`<div class="note">Мокрых подгузников пока меньше ориентира (${wt} в сутки на ${d}-е сутки). Следите за кормлениями; если так весь день — позвоните педиатру.</div>`}</div>`;
   const last=EV().slice().sort((x,y)=>y.t-x.t).slice(0,5);
   h+=`<div class="card"><h2>Последние записи</h2>${last.length?last.map(evRow).join(''):'<div class="mute">Пока пусто. Начните с кнопок выше.</div>'}</div>`;
@@ -220,6 +217,46 @@ function rJaun(){
   h+=`<div class="card"><h2>Во время фототерапии</h2><ul style="margin:0;padding-left:20px"><li>Глаза закрыты повязкой или очками, малыш раздет до подгузника.</li><li>Кормить 8–12 раз и чаще: молоко помогает выводить билирубин.</li><li>Следите за мокрыми подгузниками и температурой тела. Жидкий зеленоватый стул часто бывает нормой.</li><li>Расстояние до лампы и перерывы только по назначению и инструкции.</li><li>Срочно к врачу: вялость, отказ от еды, температура, обесцвеченный стул, тёмная моча.</li></ul><div class="mute" style="font-size:13px;margin-top:8px">Подробнее в «Гид», раздел 12.</div></div>`;
   return h}
 
+
+
+/* ---------- меню действий ---------- */
+let sub=null,fsub=null;
+function setSub(k){sub=sub===k?null:k;if(sub!=='feed')fsub=null;render()}
+function setF(k){fsub=fsub===k?null:k;render()}
+function rMenu(now,d){
+  const lamp=S.run.photo||EV().some(e=>e.type==='photo'&&e.t>now-7*864e5);
+  const items=[['feed','🍼','Кормление'],['dia','🧷','Подгузник'],['sleep','😴','Сон'],['cry','😭','Плач'],['mom','🤱','Мама']];
+  if(lamp)items.splice(4,0,['lamp','💡','Лампа']);
+  if(S.run.breast&&sub==null){sub='feed';fsub='breast'}
+  let h=`<div class="menu">${items.map(([k,e,t])=>`<button class="mb${sub===k?' on':''}" onclick="setSub('${k}')"><span>${e}</span>${t}</button>`).join('')}</div>`;
+  if(sub==='feed'){
+    h+=`<div class="card"><div class="row"><button class="seg${fsub==='breast'?' on':''}" onclick="setF('breast')">🤱 Грудь</button><button class="seg${fsub==='formula'?' on mon':''}" onclick="setF('formula')">🍼 Смесь</button></div>`;
+    if(fsub==='breast')h+=timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div>`;
+    else if(fsub==='formula')h+=timeBox()+`<div class="row" style="margin-top:8px">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="addFormula(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addFormula($('#fml').value)">Записать</button></div>`;
+    else h+=`<div class="mute" style="font-size:14px;margin-top:8px">Выберите, чем кормили. Ориентир за одно кормление: ${volRange(d).join('–')} мл.</div>`;
+    h+=`</div>`}
+  else if(sub==='dia')h+=`<div class="card">`+timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div></div>`;
+  else if(sub==='sleep')h+=`<div class="card">`+(S.run.sleep?`<div class="mute">Малыш спит, кнопка «Проснулся» в плашке выше.</div>`:timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`)+`</div>`;
+  else if(sub==='cry')h+=rCry(now,d);
+  else if(sub==='lamp')h+=`<div class="card">`+(S.run.photo?`<div class="mute">Лампа включена, кнопка «Выключили» в плашке выше.</div>`:timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="startPhoto()">💡 Включили фотолампу</button></div>`)+`</div>`;
+  else if(sub==='mom')h+=rMom(now);
+  return h}
+
+/* ---------- мама: вес и сон ---------- */
+function addMw(){const kg=Math.round(+String($('#mkg').value).replace(',','.')*10)/10;if(!kg||kg<30||kg>250){alert('Вес в килограммах, например 68.5');return}add('mw',{kg})}
+function addMs(){const a=new Date($('#msa').value).getTime(),b=new Date($('#msb').value).getTime();
+  if(isNaN(a)||isNaN(b)||b<=a||b-a>24*H){alert('Укажите, когда легла и когда встала (не больше 24 часов)');return}add('ms',{sec:Math.round((b-a)/1000)},a)}
+function rMom(now){
+  const mw=EV().filter(e=>e.type==='mw').sort((a,b)=>b.t-a.t),ms=EV().filter(e=>e.type==='ms').sort((a,b)=>b.t-a.t);
+  const sl24=ms.filter(e=>e.t+e.sec*1000>now-864e5).reduce((m,e)=>m+Math.min(e.sec*1000,e.t+e.sec*1000-(now-864e5)),0);
+  let h=`<div class="card"><h2>Вес мамы</h2><div class="row"><input id="mkg" type="text" inputmode="decimal" placeholder="кг, например 68.5"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addMw()">Записать</button></div>`;
+  if(mw.length){const f=mw[mw.length-1],l=mw[0],c=l.kg-f.kg;h+=`<div style="margin-top:8px"><b>${l.kg} кг</b> <span class="mute">${dayLabel(l.t).trim()}</span>${mw.length>1?` <span class="mute">· с первой записи ${c>0?'+':''}${c.toFixed(1)} кг</span>`:''}</div>`;
+    h+=mw.slice(0,5).map(e=>`<div class="ev"><span class="t" style="min-width:86px">${dayLabel(e.t).trim()}</span><span style="flex:1">${e.kg} кг</span><button class="x" onclick="del('${e.id}')">✕</button></div>`).join('')}
+  h+=`<div class="mute" style="font-size:13px;margin-top:8px">Взвешиваться лучше утром, раз в неделю или реже. После родов вес уходит постепенно, это нормально.</div></div>`;
+  h+=`<div class="card"><h2>Сон мамы</h2><div class="big">${dur(sl24)}</div><div class="mute" style="font-size:13px;margin-bottom:8px">за последние 24 часа</div><div class="row"><div><label style="margin-top:0">Легла</label><input id="msa" type="datetime-local" value="${inputVal(now-8*H)}" max="${inputVal(now)}"></div><div><label style="margin-top:0">Встала</label><input id="msb" type="datetime-local" value="${inputVal(now)}" max="${inputVal(now)}"></div></div><button class="act b-sleep" style="width:100%;margin-top:8px" onclick="addMs()">Записать сон</button>`;
+  h+=ms.length?ms.slice(0,6).map(e=>`<div class="ev"><span class="t" style="min-width:86px">${dayLabel(e.t).trim()}<br>${hm(e.t)}</span><span style="flex:1">${dur(e.sec*1000)}</span><button class="x" onclick="del('${e.id}')">✕</button></div>`).join(''):'';
+  h+=`<div class="note">Спите, когда спит малыш, даже днём. Сон мамы по кускам нормален, но если его меньше 4–5 часов в сутки несколько дней подряд, просите помощи у близких. Подавленное настроение и тревога дольше 2 недель: скажите врачу.</div></div>`;
+  return h}
 
 /* ---------- плач ---------- */
 const CRY={hunger:{e:'🍼',t:'Голоден'},diaper:{e:'🧷',t:'Подгузник'},sleepy:{e:'😴',t:'Хочет спать'},gas:{e:'🎈',t:'Животик, газики'},temp:{e:'🌡',t:'Жарко или холодно'},hands:{e:'🤗',t:'Хочет на руки'},unk:{e:'❓',t:'Не понял причину'}};
@@ -308,7 +345,7 @@ setInterval(updateLive,1000);
 
 /* ---------- облако (Firebase, REST) ---------- */
 let syncing=false,kickT=0,httpN=0;const pend={};
-const OVERLAP=6*36e5, PICK=['id','type','t','u','side','sec','ml','g','wet','stool','d','kind','place','w','x','bv','z','why'];
+const OVERLAP=6*36e5, PICK=['id','type','t','u','side','sec','ml','g','wet','stool','d','kind','place','w','x','bv','z','why','kg'];
 const cloudOn=()=>!!(FB.apiKey&&FB.projectId&&S&&S.sync&&S.sync.code);
 const dbBase=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents';
 const dbName=()=>'projects/'+FB.projectId+'/databases/(default)/documents';
