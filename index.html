@@ -99,6 +99,8 @@ const pad=n=>String(n).padStart(2,'0');
 const hm=t=>{const d=new Date(t);return pad(d.getHours())+':'+pad(d.getMinutes())};
 const dayKey=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())};
 const dayLabel=t=>{const d=new Date(t);const today=dayKey(Date.now()),y=dayKey(Date.now()-864e5);const k=dayKey(t);return (k==today?'Сегодня':k==y?'Вчера':'')+' '+pad(d.getDate())+'.'+pad(d.getMonth()+1)};
+const RNG={breast:1,sleep:1,photo:1,ms:1};
+const tm=e=>RNG[e.type]&&e.sec?hm(e.t)+'–'+hm(e.t+e.sec*1000):hm(e.t);
 const dur=ms=>{const m=Math.max(0,Math.round(ms/60000)),h=Math.floor(m/60);return h?h+' ч '+pad(m%60)+' мин':m+' мин'};
 const inputVal=t=>{const d=new Date(t);return d.getFullYear()+'-'+pad(d.getMonth()+1)+'-'+pad(d.getDate())+'T'+pad(d.getHours())+':'+pad(d.getMinutes())};
 
@@ -124,8 +126,8 @@ function startBreast(side){if(S.run.breast)return;const st0=when(),e0=endT(st0);
 function stopBreast(){const r=S.run.breast;if(!r)return;S.run.breast=null;touchRun();add('breast',{side:r.side,sec:Math.max(30,Math.round((Date.now()-r.start)/1000))},r.start,'b'+r.start+r.side)}
 function cancelBreast(){S.run.breast=null;touchRun();save();render()}
 function toggleSleep(){if(S.run.sleep){const s=S.run.sleep;S.run.sleep=null;touchRun();add('sleep',{sec:Math.max(60,Math.round((Date.now()-s)/1000))},s,'s'+s)}else{const st=when(),e=endT(st);if(e<0)return;if(e){add('sleep',{sec:Math.max(60,Math.round((e-st)/1000))},st,'s'+st);return}S.run.sleep=st;timeOther=false;timeEnd='';touchRun();save();render()}}
-function addPumped(ml){ml=Math.round(+ml);if(!ml||ml<1||ml>300){alert('Введите объём от 1 до 300 мл');return}add('pumped',{ml})}
-function addFormula(ml){ml=Math.round(+ml);if(!ml||ml<1||ml>300){alert('Введите объём от 1 до 300 мл');return}add('formula',{ml})}
+function addPumped(ml){ml=Math.round(+ml);if(!ml||ml<1||ml>300){alert('Введите объём от 1 до 300 мл');return}takeStock('milk',ml);add('pumped',{ml})}
+function addFormula(ml){ml=Math.round(+ml);if(!ml||ml<1||ml>300){alert('Введите объём от 1 до 300 мл');return}takeStock('formula',ml);add('formula',{ml})}
 function addDiaper(w,s){add('diaper',{wet:w,stool:s})}
 function addWeight(){const g=Math.round(+$('#wg').value);if(!g||g<1500||g>9000){alert('Вес в граммах, например 3350');return}add('weight',{g})}
 
@@ -164,7 +166,7 @@ function rTrack(){
   h+=`<div class="card"><h2>Последние записи</h2>${last.length?last.map(evRow).join(''):'<div class="mute">Пока пусто. Начните с кнопок выше.</div>'}</div>`;
   return h;
 }
-function evRow(e){return `<div class="ev"><span class="t">${hm(e.t)}</span><span style="flex:1">${evText(e)}</span><button class="x" onclick="del('${e.id}')" aria-label="Удалить">✕</button></div>`}
+function evRow(e){const r=RNG[e.type]&&e.sec;return `<div class="ev"><span class="t"${r?' style="min-width:100px"':''}>${tm(e)}</span><span style="flex:1">${evText(e)}</span><button class="x" onclick="del('${e.id}')" aria-label="Удалить">✕</button></div>`}
 
 function rHist(){
   const evs=EV().slice().sort((a,b)=>b.t-a.t);
@@ -179,7 +181,7 @@ function rHist(){
 }
 function copySummary(){
   const now=Date.now(),st=stats(now-864e5,now+1),ev=EV().filter(e=>e.t>=now-864e5).sort((a,b)=>a.t-b.t);
-  const lines=[`${S.name||'Малыш'}, сутки жизни ${dol()}. За 24 часа:`,`кормлений: ${st.feeds}, смеси: ${st.ml} мл${st.pm?', сцеженного: '+st.pm+' мл':''}, грудь: ${st.bm} мин, мокрых подгузников: ${st.wet}, стул: ${st.stool}, сон: ${dur(st.sleep)}${st.cry?', эпизодов плача: '+st.cry:''}`,''].concat(ev.map(e=>hm(e.t)+' '+evText(e).replace(/^\S+\s/,'')));
+  const lines=[`${S.name||'Малыш'}, сутки жизни ${dol()}. За 24 часа:`,`кормлений: ${st.feeds}, смеси: ${st.ml} мл${st.pm?', сцеженного: '+st.pm+' мл':''}, грудь: ${st.bm} мин, мокрых подгузников: ${st.wet}, стул: ${st.stool}, сон: ${dur(st.sleep)}${st.cry?', эпизодов плача: '+st.cry:''}`,''].concat(ev.map(e=>tm(e)+' '+evText(e).replace(/^\S+\s/,'')));
   const txt=lines.join('\n');
   (navigator.clipboard?navigator.clipboard.writeText(txt):Promise.reject()).then(()=>alert('Скопировано')).catch(()=>{prompt('Скопируйте текст:',txt)});
 }
@@ -222,7 +224,7 @@ function rJaun(){
   const ms2=EV().filter(e=>e.type==='jaun'&&e.bv).sort((a,b)=>a.t-b.t);
   if(ms2.length>=2)h+=`<div class="card"><h2>Динамика билирубина (мкмоль/л, часы жизни)</h2>${bChart(ms2.map(e=>({x:(e.t-S.birth)/H,y:e.bv})))}</div>`;
   const recent=EV().filter(e=>e.type==='photo'||e.type==='jaun').sort((a,b)=>b.t-a.t).slice(0,25);
-  h+=`<div class="card"><h2>Записи</h2>${recent.length?recent.map(e=>evRow(e).replace('<span class="t">','<span class="t" style="min-width:86px">'+dayLabel(e.t).trim()+'<br>')).join(''):'<div class="mute">Пока пусто.</div>'}</div>`;
+  h+=`<div class="card"><h2>Записи</h2>${recent.length?recent.map(e=>evRow(e).replace(/<span class="t"[^>]*>/,'<span class="t" style="min-width:100px">'+dayLabel(e.t).trim()+'<br>')).join(''):'<div class="mute">Пока пусто.</div>'}</div>`;
   h+=`<div class="card"><h2>Во время фототерапии</h2><ul style="margin:0;padding-left:20px"><li>Глаза закрыты повязкой или очками, малыш раздет до подгузника.</li><li>Кормить 8–12 раз и чаще: молоко помогает выводить билирубин.</li><li>Следите за мокрыми подгузниками и температурой тела. Жидкий зеленоватый стул часто бывает нормой.</li><li>Расстояние до лампы и перерывы только по назначению и инструкции.</li><li>Срочно к врачу: вялость, отказ от еды, температура, обесцвеченный стул, тёмная моча.</li></ul><div class="mute" style="font-size:13px;margin-top:8px">Подробнее в «Гид», раздел 12.</div></div>`;
   return h}
 
@@ -243,10 +245,20 @@ function remCard(){const r=S.rem||{on:false,h:3},nx=nextFeed();
   else if(r.on)h+=`<div class="mute" style="font-size:12px;margin-top:6px">Если уведомление не пришло, разрешите уведомления для «Малыш» в настройках телефона. На некоторых телефонах нужно отключить экономию заряда для приложения.</div>`;
   return h+`</div>`}
 
+
+/* ---------- списание из запаса ---------- */
+let stockPick=null;
+function stockFor(kind){const now=Date.now();return ST().filter(i=>i.kind===kind&&stockLimit(i)>now).sort((a,b)=>stockLimit(a)-stockLimit(b))}
+function pickBox(kind){const l=stockFor(kind);if(!l.length)return '';const cur=stockPick==null?l[0].id:stockPick;
+  return `<label style="margin-top:8px">Взято из запаса</label><select onchange="stockPick=this.value">${l.map(i=>`<option value="${i.id}" ${cur===i.id?'selected':''}>${i.ml} мл · ${PLACE[i.place]}, ещё ${left(stockLimit(i)-Date.now())}</option>`).join('')}<option value="-" ${cur==='-'?'selected':''}>Не из запаса</option></select><div class="mute" style="font-size:12px;margin-top:4px">Выпитое спишется из выбранной порции.</div>`}
+function takeStock(kind,ml){const l=stockFor(kind);const id=stockPick==null?(l[0]&&l[0].id):stockPick==='-'?null:stockPick;stockPick=null;
+  const it=id&&S.ev.find(e=>e.id===id&&!e.d&&!e.x&&e.type==='stock');if(!it)return;
+  if(it.w||ml>=it.ml)it.x=1;else it.ml-=ml;it.u=Date.now();it.dirty=1}
+
 /* ---------- меню действий ---------- */
 let sub=null,fsub=null;
 function setSub(k){sub=sub===k?null:k;if(sub!=='feed')fsub=null;render()}
-function setF(k){fsub=fsub===k?null:k;render()}
+function setF(k){fsub=fsub===k?null:k;stockPick=null;render()}
 function rMenu(now,d){
   const lamp=S.run.photo||EV().some(e=>e.type==='photo'&&e.t>now-7*864e5);
   const items=[['feed','🍼','Кормление'],['dia','🧷','Подгузник'],['sleep','😴','Сон'],['cry','😭','Плач'],['mom','🤱','Мама']];
@@ -256,7 +268,7 @@ function rMenu(now,d){
   if(sub==='feed'){
     h+=`<div class="card"><div class="row"><button class="seg${fsub==='breast'?' on':''}" onclick="setF('breast')">🤱 Грудь</button><button class="seg${fsub==='formula'?' on mon':''}" onclick="setF('formula')">🍼 Смесь</button><button class="seg${fsub==='pumped'?' on mon':''}" onclick="setF('pumped')">🥛 Сцеженное</button></div>`;
     if(fsub==='breast')h+=timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div>`;
-    else if(fsub==='formula'||fsub==='pumped')h+=timeBox()+`<div class="row" style="margin-top:8px">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="${fsub==='pumped'?'addPumped':'addFormula'}(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="${fsub==='pumped'?'addPumped':'addFormula'}($('#fml').value)">Записать</button></div>`;
+    else if(fsub==='formula'||fsub==='pumped')h+=timeBox()+pickBox(fsub==='pumped'?'milk':'formula')+`<div class="row" style="margin-top:8px">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="${fsub==='pumped'?'addPumped':'addFormula'}(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="${fsub==='pumped'?'addPumped':'addFormula'}($('#fml').value)">Записать</button></div>`;
     else h+=`<div class="mute" style="font-size:14px;margin-top:8px">Выберите, чем кормили. Ориентир за одно кормление: ${volRange(d).join('–')} мл. Сцеженное молоко тоже считается кормлением.</div>`;
     h+=remCard()+`</div>`}
   else if(sub==='dia')h+=`<div class="card">`+timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div></div>`;
