@@ -134,7 +134,7 @@ function addWeight(){const g=Math.round(+$('#wg').value);if(!g||g<1500||g>9000){
 /* ---------- статистика ---------- */
 function feedStarts(ev){const f=ev.filter(e=>e.type=='breast'||e.type=='formula'||e.type=='pumped').sort((a,b)=>a.t-b.t);const out=[];let last=-1e15;f.forEach(e=>{if(e.t-last>40*60000)out.push(e.t);last=e.t});return out}
 function stats(from,to){const ev=EV().filter(e=>e.t>=from&&e.t<to);let ml=0,pm=0,bm=0,wet=0,st=0,sl=0,ph=0,cry=0;ev.forEach(e=>{if(e.type=='cry')cry++;if(e.type=='photo')ph+=e.sec;if(e.type=='formula')ml+=e.ml;if(e.type=='pumped')pm+=e.ml;if(e.type=='breast')bm+=e.sec/60;if(e.type=='diaper'){if(e.wet)wet++;if(e.stool)st++}if(e.type=='sleep')sl+=e.sec*1000});return{feeds:feedStarts(ev).length,cry,ml,pm,ph,bm:Math.round(bm),wet,stool:st,sleep:sl}}
-function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'mw':return'⚖️ Вес мамы '+e.kg+' кг';case'ms':return'😴 Сон мамы '+dur(e.sec*1000);case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
+function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'mw':return'⚖️ Вес мамы '+e.kg+' кг';case'ms':return'😴 Сон мамы '+dur(e.sec*1000);case'med':return'💊 '+(MED[e.med]||MED.oth).t+(e.note?', '+e.note:'');case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
 
 /* ---------- отрисовка ---------- */
 function render(){
@@ -262,8 +262,8 @@ function setBc(k){S.bc=k;stockPick=null;save(true);render()}
 function setF(k){fsub=fsub===k?null:k;stockPick=null;render()}
 function rMenu(now,d){
   const lamp=S.run.photo||EV().some(e=>e.type==='photo'&&e.t>now-7*864e5);
-  const items=[['feed','🍼','Кормление'],['dia','🧷','Подгузник'],['sleep','😴','Сон'],['cry','😭','Плач'],['mom','🤱','Мама']];
-  if(lamp)items.splice(4,0,['lamp','💡','Лампа']);
+  const items=[['feed','🍼','Кормление'],['dia','🧷','Подгузник'],['sleep','😴','Сон'],['cry','😭','Плач'],['med','💊','Лекарства'],['mom','🤱','Мама']];
+  if(lamp)items.splice(5,0,['lamp','💡','Лампа']);
   if(S.run.breast&&sub==null){sub='feed';fsub='breast'}
   let h=`<div class="menu">${items.map(([k,e,t])=>`<button class="mb${sub===k?' on':''}" onclick="setSub('${k}')"><span>${e}</span>${t}</button>`).join('')}</div>`;
   if(sub==='feed'){
@@ -278,7 +278,20 @@ function rMenu(now,d){
   else if(sub==='sleep')h+=`<div class="card">`+(S.run.sleep?`<div class="mute">Малыш спит, кнопка «Проснулся» в плашке выше.</div>`:timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`)+`</div>`;
   else if(sub==='cry')h+=rCry(now,d);
   else if(sub==='lamp')h+=`<div class="card">`+(S.run.photo?`<div class="mute">Лампа включена, кнопка «Выключили» в плашке выше.</div>`:timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="startPhoto()">💡 Включили фотолампу</button></div>`)+`</div>`;
+  else if(sub==='med')h+=rMed(now);
   else if(sub==='mom')h+=rMom(now);
+  return h}
+
+/* ---------- лекарства и добавки ---------- */
+const MED={sim:{e:'🫧',t:'Симетикон'},pre:{e:'🦠',t:'Пребиотик'},vitd:{e:'☀️',t:'Витамин D'},oth:{e:'💊',t:'Другое'}};
+function addMed(k){const n=($('#mnote')||{}).value||'';const dd={med:k};if(n.trim())dd.note=n.trim().slice(0,60);add('med',dd)}
+function rMed(now){
+  let h=`<div class="card"><h2>💊 Лекарства и добавки</h2>`+timeBox();
+  h+=`<div class="row" style="margin-top:8px"><input id="mnote" placeholder="доза или заметка (необязательно), например: 0,3 мл"></div><div class="row" style="flex-wrap:wrap;margin-top:8px">${Object.keys(MED).map(k=>`<button class="act b-milk" style="min-width:46%" onclick="addMed('${k}')">${MED[k].e} ${MED[k].t}</button>`).join('')}</div>`;
+  const all=EV().filter(e=>e.type==='med').sort((a,b)=>b.t-a.t),day=now-864e5;
+  const lines=Object.keys(MED).map(k=>{const l=all.filter(e=>e.med===k);if(!l.length)return '';const c=l.filter(e=>e.t>day).length;return `<div style="font-size:14px;margin-top:6px">${MED[k].e} ${MED[k].t}: последний раз ${hm(l[0].t)} (${dur(Math.max(0,now-l[0].t))} назад)${c?', за сутки: '+c:''}</div>`}).join('');
+  h+=lines||`<div class="mute" style="font-size:13px;margin-top:8px">Пока ничего не отмечено.</div>`;
+  h+=`<div class="note" style="margin-top:8px">Дозу и схему назначает педиатр, ориентируйтесь на инструкцию к препарату. Здесь только отметка, когда дали.</div></div>`;
   return h}
 
 /* ---------- мама: вес и сон ---------- */
@@ -384,7 +397,7 @@ setInterval(updateLive,1000);
 
 /* ---------- облако (Firebase, REST) ---------- */
 let syncing=false,kickT=0,httpN=0;const pend={};
-const OVERLAP=6*36e5, PICK=['id','type','t','u','side','sec','ml','g','wet','stool','d','kind','place','w','x','bv','z','why','kg'];
+const OVERLAP=6*36e5, PICK=['id','type','t','u','side','sec','ml','g','wet','stool','d','kind','place','w','x','bv','z','why','kg','med','note'];
 const cloudOn=()=>!!(FB.apiKey&&FB.projectId&&S&&S.sync&&S.sync.code);
 const dbBase=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents';
 const dbName=()=>'projects/'+FB.projectId+'/databases/(default)/documents';
@@ -452,7 +465,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
-const APP_VER='2.0 (07.12.2026)';
+const APP_VER='2.1 (08.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
@@ -581,6 +594,10 @@ const GUIDE=`
 <li>Колики: плач по вечерам, малыш краснеет и поджимает ножки, при этом растёт, ест и мочится нормально. Обычно появляются с 2–3 недели и проходят к 3–4 месяцам. Помогают держать «столбиком» после кормления, тёплая пелёнка, укачивание, белый шум.</li>
 <li>Подсказка на главном экране не ставит диагноз: она считается только по времени с последних записей. Записывайте, что оказалось причиной, так со временем станет видно закономерности.</li></ul>
 <div class="note">Срочно к врачу: плач часами без перерыва и ничем не успокаивается, необычный пронзительный крик или слабый стон, температура от 38 °C, вялость, отказ от еды, рвота фонтаном или с зеленью, твёрдый вздутый живот, кровь в стуле.</div></details>
+<details><summary>14. Лекарства и добавки</summary>
+<ul><li>Симетикон иногда дают при газиках и коликах, пребиотики и пробиотики при проблемах со стулом, витамин D обычно назначает педиатр профилактически. Давать ли и в какой дозе, решает врач.</li>
+<li>В разделе «Лекарства» отмечайте, что и когда дали. Так видно, сколько раз за сутки и когда был последний приём, и можно показать записи врачу.</li>
+<li>Новое лекарство вводите по одному и наблюдайте несколько дней: сыпь, срыгивания, изменения стула.</li></ul></details>
 </div>`;
 
 render();
