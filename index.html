@@ -34,6 +34,8 @@ input,select{font:inherit;color:var(--ink);background:var(--bg);border:1px solid
 button.sec{background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 14px;font-size:15px}
 .banner{border-radius:14px;padding:12px;color:#fff;display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:12px}
 .banner b{font-size:22px}
+.banner{flex-wrap:wrap}.banner>div:first-child{flex:1 1 140px}.banner .row{flex:1 1 100%!important}.banner .row button{flex:1 1 0;min-width:0;padding-left:6px;padding-right:6px;font-size:15px}
+html,body{overflow-x:hidden;max-width:100%}.card,.banner{max-width:100%}.row>*{min-width:0}.row>input,.row>select{flex:1 1 0}input[type=datetime-local]{min-width:0;-webkit-appearance:none;appearance:none;min-height:44px}
 .menu{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:12px}.mb{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 4px;font-size:14px;font-weight:600;color:var(--ink)}.mb span{display:block;font-size:26px;margin-bottom:2px}.mb.on{background:var(--main);color:#fff;border-color:var(--main)}button.seg{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:14px 4px;font-size:17px;font-weight:600;color:var(--ink)}button.seg.on{background:var(--breast);color:#fff;border-color:var(--breast)}button.seg.mon.on{background:var(--milk);border-color:var(--milk)}
 .grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;text-align:center}
 .grid div b{display:block;font-size:22px}
@@ -465,7 +467,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
-const APP_VER='2.1 (08.12.2026)';
+const APP_VER='2.1.1 (08.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
