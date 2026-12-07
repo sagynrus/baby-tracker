@@ -258,6 +258,7 @@ function takeStock(kind,ml){const l=stockFor(kind);const id=stockPick==null?(l[0
 /* ---------- меню действий ---------- */
 let sub=null,fsub=null;
 function setSub(k){sub=sub===k?null:k;if(sub!=='feed')fsub=null;render()}
+function setBc(k){S.bc=k;stockPick=null;save(true);render()}
 function setF(k){fsub=fsub===k?null:k;stockPick=null;render()}
 function rMenu(now,d){
   const lamp=S.run.photo||EV().some(e=>e.type==='photo'&&e.t>now-7*864e5);
@@ -266,10 +267,12 @@ function rMenu(now,d){
   if(S.run.breast&&sub==null){sub='feed';fsub='breast'}
   let h=`<div class="menu">${items.map(([k,e,t])=>`<button class="mb${sub===k?' on':''}" onclick="setSub('${k}')"><span>${e}</span>${t}</button>`).join('')}</div>`;
   if(sub==='feed'){
-    h+=`<div class="card"><div class="row"><button class="seg${fsub==='breast'?' on':''}" onclick="setF('breast')">🤱 Грудь</button><button class="seg${fsub==='formula'?' on mon':''}" onclick="setF('formula')">🍼 Смесь</button><button class="seg${fsub==='pumped'?' on mon':''}" onclick="setF('pumped')">🥛 Сцеженное</button></div>`;
+    h+=`<div class="card"><div class="row"><button class="seg${fsub==='breast'?' on':''}" onclick="setF('breast')">🤱 Грудь</button><button class="seg${fsub==='bottle'?' on mon':''}" onclick="setF('bottle')">🍼 Бутылочка</button></div>`;
     if(fsub==='breast')h+=timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div>`;
-    else if(fsub==='formula'||fsub==='pumped')h+=timeBox()+pickBox(fsub==='pumped'?'milk':'formula')+`<div class="row" style="margin-top:8px">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="${fsub==='pumped'?'addPumped':'addFormula'}(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="${fsub==='pumped'?'addPumped':'addFormula'}($('#fml').value)">Записать</button></div>`;
-    else h+=`<div class="mute" style="font-size:14px;margin-top:8px">Выберите, чем кормили. Ориентир за одно кормление: ${volRange(d).join('–')} мл. Сцеженное молоко тоже считается кормлением.</div>`;
+    else if(fsub==='bottle'){const pm=S.bc==='pumped',fn=pm?'addPumped':'addFormula';
+      h+=`<div class="mute" style="font-size:13px;margin-top:10px">Что в бутылочке:</div><div class="row" style="margin-top:4px"><button class="seg${pm?'':' on mon'}" style="padding:10px 4px;font-size:15px" onclick="setBc('formula')">Смесь</button><button class="seg${pm?' on mon':''}" style="padding:10px 4px;font-size:15px" onclick="setBc('pumped')">Сцеженное молоко</button></div>`
+        +timeBox()+pickBox(pm?'milk':'formula')+`<div class="row" style="margin-top:8px">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="${fn}(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="${fn}($('#fml').value)">Записать</button></div>`}
+    else h+=`<div class="mute" style="font-size:14px;margin-top:8px">Выберите, как кормили. Ориентир за одно кормление: ${volRange(d).join('–')} мл.</div>`;
     h+=remCard()+`</div>`}
   else if(sub==='dia')h+=`<div class="card">`+timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div></div>`;
   else if(sub==='sleep')h+=`<div class="card">`+(S.run.sleep?`<div class="mute">Малыш спит, кнопка «Проснулся» в плашке выше.</div>`:timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`)+`</div>`;
