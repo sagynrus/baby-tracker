@@ -452,6 +452,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
+const APP_VER='2.0 (07.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
@@ -462,7 +463,7 @@ function openSettings(first){
   else if(S&&S.sync.code)cloud=`<label>Общий код семьи (облако)</label><div class="big" style="font-size:24px;letter-spacing:.06em">${fmtCode(S.sync.code)}</div><div class="mute" style="font-size:13px;margin:4px 0 8px">Введите этот код на втором телефоне. Никому его не показывайте: по коду открываются все записи.</div><div class="row"><button class="sec" id="cnow">Синхронизировать</button><button class="sec" id="coff">Отключить</button></div>`;
   else if(first&&!S)cloud=join;
   else cloud=`<label>Облако</label><button class="sec" id="con" style="width:100%">☁ Включить синхронизацию (создать код)</button>`+join;
-  o.innerHTML=`<div class="card"><h2 style="margin-bottom:4px">${first?'Первый запуск':'Настройки'}</h2><label>Имя малыша</label><input id="sn" value="${esc(cur.name)}" placeholder="необязательно"><label>Дата и время рождения</label><input id="sb" type="datetime-local" value="${inputVal(cur.birth)}" max="${inputVal(Date.now())}"><label>Вес при рождении, г</label><input id="sw" type="number" inputmode="numeric" value="${cur.bw||''}" placeholder="например 3500"><div class="row" style="margin-top:14px"><button class="act b-milk" id="ssave">Сохранить</button>${first?'':'<button class="sec" id="scancel">Закрыть</button>'}</div><div style="border-top:1px solid var(--line);margin-top:14px">${cloud}</div>${first?'':'<button class="sec" id="swipe" style="width:100%;margin-top:12px;color:var(--warn)">Стереть все записи</button>'}</div>`;
+  o.innerHTML=`<div class="card"><h2 style="margin-bottom:4px">${first?'Первый запуск':'Настройки'}</h2><label>Имя малыша</label><input id="sn" value="${esc(cur.name)}" placeholder="необязательно"><label>Дата и время рождения</label><input id="sb" type="datetime-local" value="${inputVal(cur.birth)}" max="${inputVal(Date.now())}"><label>Вес при рождении, г</label><input id="sw" type="number" inputmode="numeric" value="${cur.bw||''}" placeholder="например 3500"><div class="row" style="margin-top:14px"><button class="act b-milk" id="ssave">Сохранить</button>${first?'':'<button class="sec" id="scancel">Закрыть</button>'}</div><div style="border-top:1px solid var(--line);margin-top:14px">${cloud}</div>${first?'':'<button class="sec" id="swipe" style="width:100%;margin-top:12px;color:var(--warn)">Стереть все записи</button>'}<div class="mute" style="font-size:12px;text-align:center;margin-top:12px">Версия ${APP_VER}</div></div>`;
   document.body.appendChild(o);
   const $o=x=>o.querySelector(x);
   $o('#ssave').onclick=()=>{
