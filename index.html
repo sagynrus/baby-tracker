@@ -13,7 +13,8 @@
 <title>Малыш — трекер кормления</title>
 <style>
 :root{--bg:#f4f6fb;--card:#fff;--ink:#1d2433;--mute:#6b7488;--line:#e3e7f0;--main:#2b3a67;--breast:#e8738f;--milk:#4a90d9;--dia:#e0a43a;--sleep:#7a62c9;--ok:#2f9e6b;--warn:#d9534f}
-@media(prefers-color-scheme:dark){:root{--bg:#141826;--card:#1e2436;--ink:#e8ecf6;--mute:#98a2ba;--line:#2c3550;--main:#4a5fa8}}
+html.dark{--bg:#141826;--card:#1e2436;--ink:#e8ecf6;--mute:#98a2ba;--line:#2c3550;--main:#4a5fa8;color-scheme:dark}
+@media(prefers-color-scheme:dark){html:not(.light){--bg:#141826;--card:#1e2436;--ink:#e8ecf6;--mute:#98a2ba;--line:#2c3550;--main:#4a5fa8;color-scheme:dark}}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-bottom:84px}
 header{background:var(--main);color:#fff;padding:14px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:5}
@@ -50,7 +51,10 @@ nav{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px
 nav button{flex:1;background:none;border:0;padding:10px 0 8px;color:var(--mute);font-size:11px}
 nav button i{display:block;font-style:normal;font-size:22px}
 nav button.on{color:var(--main);font-weight:700}
-@media(prefers-color-scheme:dark){nav button.on{color:#9fb2ff}}
+@media(prefers-color-scheme:dark){html:not(.light) nav button.on{color:#9fb2ff}}html.dark nav button.on{color:#9fb2ff}
+.mgrid{display:grid;grid-template-columns:repeat(2,1fr);gap:8px}
+.chip.on{background:var(--ok);color:#fff;border-color:var(--ok)}
+@media print{nav,header,.noprint{display:none!important}body{padding:0;background:#fff;color:#000}.card{box-shadow:none;border:1px solid #ccc;break-inside:avoid}}
 details{border-top:1px solid var(--line);padding:10px 0}
 details:first-of-type{border-top:0}
 summary{font-weight:600;cursor:pointer;list-style:none}
@@ -80,6 +84,7 @@ label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
   <button data-t="jaun"><i>🟡</i>Желтуха</button>
   <button data-t="weight"><i>⚖️</i>Вес</button>
   <button data-t="guide"><i>📖</i>Гид</button>
+  <button data-t="more"><i>☰</i>Ещё</button>
 </nav>
 
 <script>
@@ -131,12 +136,13 @@ function toggleSleep(){if(S.run.sleep){const s=S.run.sleep;S.run.sleep=null;touc
 function addPumped(ml){ml=Math.round(+ml);if(!ml||ml<1||ml>300){alert('Введите объём от 1 до 300 мл');return}takeStock('milk',ml);add('pumped',{ml})}
 function addFormula(ml){ml=Math.round(+ml);if(!ml||ml<1||ml>300){alert('Введите объём от 1 до 300 мл');return}takeStock('formula',ml);add('formula',{ml})}
 function addDiaper(w,s){add('diaper',{wet:w,stool:s})}
+function addCm(type){const id=type==='ht'?'#hcm':'#hhc',v=Math.round(+String($(id).value).replace(',','.')*10)/10;const ok=type==='ht'?v>=35&&v<=130:v>=25&&v<=60;if(!ok){alert(type==='ht'?'Рост в сантиметрах, например 52':'Окружность головы в сантиметрах, например 35');return}add(type,{cm:v})}
 function addWeight(){const g=Math.round(+$('#wg').value);if(!g||g<1500||g>9000){alert('Вес в граммах, например 3350');return}add('weight',{g})}
 
 /* ---------- статистика ---------- */
 function feedStarts(ev){const f=ev.filter(e=>e.type=='breast'||e.type=='formula'||e.type=='pumped').sort((a,b)=>a.t-b.t);const out=[];let last=-1e15;f.forEach(e=>{if(e.t-last>40*60000)out.push(e.t);last=e.t});return out}
 function stats(from,to){const ev=EV().filter(e=>e.t>=from&&e.t<to);let ml=0,pm=0,bm=0,wet=0,st=0,sl=0,ph=0,cry=0;ev.forEach(e=>{if(e.type=='cry')cry++;if(e.type=='photo')ph+=e.sec;if(e.type=='formula')ml+=e.ml;if(e.type=='pumped')pm+=e.ml;if(e.type=='breast')bm+=e.sec/60;if(e.type=='diaper'){if(e.wet)wet++;if(e.stool)st++}if(e.type=='sleep')sl+=e.sec*1000});return{feeds:feedStarts(ev).length,cry,ml,pm,ph,bm:Math.round(bm),wet,stool:st,sleep:sl}}
-function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'mw':return'⚖️ Вес мамы '+e.kg+' кг';case'ms':return'😴 Сон мамы '+dur(e.sec*1000);case'med':return'💊 '+(MED[e.med]||MED.oth).t+(e.note?', '+e.note:'');case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
+function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'mw':return'⚖️ Вес мамы '+e.kg+' кг';case'ms':return'😴 Сон мамы '+dur(e.sec*1000);case'vax':return'💉 Прививка: '+vaxName(e.vk);case'ht':return'📏 Рост '+e.cm+' см';case'hc':return'⭕ Окружность головы '+e.cm+' см';case'ach':return'⭐ '+(e.txt||'');case'med':return'💊 '+(MED[e.med]||MED.oth).t+(e.note?', '+e.note:'');case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
 
 /* ---------- отрисовка ---------- */
 function render(){
@@ -144,8 +150,9 @@ function render(){
   $('#hname').textContent=S.name||'Малыш';
   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.t==tab));
   const v=$('#view');
-  v.innerHTML=({track:rTrack,hist:rHist,stock:rStock,jaun:rJaun,weight:rWeight,guide:()=>GUIDE})[tab]();
-  updateLive();schedRem();
+  document.documentElement.className=S.theme==='dark'?'dark':S.theme==='light'?'light':'';
+  v.innerHTML=({track:rTrack,hist:rHist,stock:rStock,jaun:rJaun,weight:rWeight,guide:()=>GUIDE,more:rMore})[tab]();
+  updateLive();schedRem();schedMed();syncOngoing();
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();scrollTo(0,0)});
 
@@ -162,6 +169,7 @@ function rTrack(){
   if(S.run.breast)h+=`<div class="banner b-breast"><div>🤱 Кормление грудью, ${S.run.breast.side=='L'?'левая':'правая'}<br><b id="rb" data-s="${S.run.breast.start}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="stopBreast()">Готово</button><button class="sec" onclick="stopAgo('breast')">Закончили раньше</button><button class="sec" onclick="cancelBreast()">Отмена</button></div></div>`;
   if(S.run.photo)h+=`<div class="banner b-dia"><div>💡 Фотолампа включена<br><b id="rp" data-s="${S.run.photo}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="stopPhoto()">Выключили</button><button class="sec" onclick="stopAgo('photo')">Закончили раньше</button></div></div>`;
   if(S.run.sleep)h+=`<div class="banner b-sleep"><div>😴 Малыш спит<br><b id="rs" data-s="${S.run.sleep}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="toggleSleep()">Проснулся</button><button class="sec" onclick="stopAgo('sleep')">Закончили раньше</button></div></div>`;
+  h+=rWake(now);
   h+=rMenu(now,d);
   h+=`<div class="card"><h2>За последние 24 часа</h2><div class="grid"><div><b>${st.feeds}</b><span>кормлений<br>(цель 8–12)</span></div><div><b>${st.ml}</b><span>мл смеси</span></div><div><b>${st.bm}</b><span>мин груди</span></div><div><b class="${wetOk?'ok':'warn'}">${st.wet}</b><span>мокрых<br>(нужно ≥ ${wt})</span></div><div><b>${st.stool}</b><span>стул</span></div><div><b>${dur(st.sleep).replace(' мин','м').replace(' ч ','ч ')}</b><span>сон</span></div></div>${st.pm?`<div class="mute" style="font-size:13px;margin-top:8px">Сцеженного молока из бутылочки: ${st.pm} мл</div>`:''}${wetOk?'':`<div class="note">Мокрых подгузников пока меньше ориентира (${wt} в сутки на ${d}-е сутки). Следите за кормлениями; если так весь день — позвоните педиатру.</div>`}</div>`;
   const last=EV().slice().sort((x,y)=>y.t-x.t).slice(0,5);
@@ -191,6 +199,10 @@ function copySummary(){
 function rWeight(){
   const w=EV().filter(e=>e.type=='weight').sort((a,b)=>b.t-a.t);
   let h=`<div class="card"><h2>Записать вес</h2><div class="row"><input id="wg" type="number" inputmode="numeric" placeholder="граммы, напр. 3350"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addWeight()">Записать</button></div><div class="mute" style="font-size:13px;margin-top:8px">Вес при рождении: ${S.bw?S.bw+' г':'не указан (задайте в настройках)'}. Нормально потерять до 7–10% в первые дни и вернуть вес к 10–14 дню.</div></div>`;
+  const wp=w.slice().reverse().map(e=>({x:(e.t-S.birth)/864e5,y:e.g}));if(S.bw)wp.unshift({x:0,y:S.bw});
+  if(wp.length>=2)h+=`<div class="card"><h2>График веса (г, сутки жизни)</h2>${bChart(wp,' д')}</div>`;
+  const hts=EV().filter(e=>e.type==='ht'||e.type==='hc').sort((a,b)=>b.t-a.t);
+  h+=`<div class="card"><h2>Рост и окружность головы</h2><div class="row"><input id="hcm" type="text" inputmode="decimal" placeholder="рост, см"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addCm('ht')">Записать</button></div><div class="row" style="margin-top:8px"><input id="hhc" type="text" inputmode="decimal" placeholder="голова, см"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addCm('hc')">Записать</button></div>${hts.length?hts.slice(0,12).map(e=>evRow(e).replace(/<span class="t"[^>]*>[^<]*/,'<span class="t" style="min-width:90px">'+dayLabel(e.t).trim())).join(''):'<div class="mute" style="font-size:13px;margin-top:8px">Измерения обычно делают на приёме у педиатра раз в месяц.</div>'}</div>`;
   if(w.length)h+=`<div class="card"><h2>История веса</h2>`+w.map(e=>{let p='';if(S.bw){const c=(e.g-S.bw)/S.bw*100;p=` <span class="${c<=-10?'warn':'mute'}">${c>0?'+':''}${c.toFixed(1)}%</span>`}return `<div class="ev"><span class="t" style="min-width:90px">${dayLabel(e.t).trim()} ${hm(e.t)}</span><span style="flex:1"><b>${e.g} г</b>${p}</span><button class="x" onclick="del('${e.id}')">✕</button></div>`}).join('')+`${S.bw&&(S.bw-w[0].g)/S.bw>=0.1?'<div class="note">Потеря веса 10% и больше — сообщите педиатру сегодня.</div>':''}</div>`;
   return h;
 }
@@ -209,11 +221,11 @@ function addJaun(){const raw=+$('#jb').value,z=+$('#jz').value;let bv=null;
 function setTarget(v){S.jt=Math.max(0,Math.min(24,+v||0));save(true);render()}
 function photoMs(from,to){let t=0;EV().forEach(e=>{if(e.type==='photo'){const a=Math.max(e.t,from),b=Math.min(e.t+e.sec*1000,to);if(b>a)t+=b-a}});
   if(S.run.photo){const a=Math.max(S.run.photo,from);if(to>a)t+=to-a}return t}
-function bChart(pts){const W=300,Hh=120,p=26,xs=pts.map(q=>q.x),ys=pts.map(q=>q.y),x0=Math.min(...xs),x1=Math.max(...xs),y1=Math.max(...ys)*1.2;
+function bChart(pts,un){un=un||' ч';const W=300,Hh=120,p=26,xs=pts.map(q=>q.x),ys=pts.map(q=>q.y),x0=Math.min(...xs),x1=Math.max(...xs),y1=Math.max(...ys)*1.2;
   const sx=x=>p+(x-x0)/((x1-x0)||1)*(W-2*p),sy=y=>Hh-p-y/y1*(Hh-2*p);
   const line=pts.map(q=>sx(q.x).toFixed(1)+','+sy(q.y).toFixed(1)).join(' ');
   return `<svg viewBox="0 0 ${W} ${Hh}" style="width:100%;height:auto"><polyline points="${line}" fill="none" stroke="var(--dia)" stroke-width="2.5"/>`+
-    pts.map(q=>`<circle cx="${sx(q.x).toFixed(1)}" cy="${sy(q.y).toFixed(1)}" r="4" fill="var(--dia)"/><text x="${sx(q.x).toFixed(1)}" y="${(sy(q.y)-8).toFixed(1)}" font-size="10" text-anchor="middle" fill="currentColor">${q.y}</text><text x="${sx(q.x).toFixed(1)}" y="${Hh-6}" font-size="9" text-anchor="middle" fill="var(--mute)">${Math.round(q.x)} ч</text>`).join('')+`</svg>`}
+    pts.map(q=>`<circle cx="${sx(q.x).toFixed(1)}" cy="${sy(q.y).toFixed(1)}" r="4" fill="var(--dia)"/><text x="${sx(q.x).toFixed(1)}" y="${(sy(q.y)-8).toFixed(1)}" font-size="10" text-anchor="middle" fill="currentColor">${q.y}</text><text x="${sx(q.x).toFixed(1)}" y="${Hh-6}" font-size="9" text-anchor="middle" fill="var(--mute)">${Math.round(q.x)}${un}</text>`).join('')+`</svg>`}
 function rJaun(){
   const now=Date.now(),ms=photoMs(now-864e5,now),target=(S.jt||0)*H;
   let h=`<div class="card"><h2>Под лампой за последние 24 часа</h2><div class="big">${dur(ms)}</div>`;
@@ -284,6 +296,147 @@ function rMenu(now,d){
   else if(sub==='mom')h+=rMom(now);
   return h}
 
+
+/* ---------- окно бодрствования ---------- */
+function wakeNorm(days){if(days<28)return[40,60];if(days<61)return[60,90];if(days<122)return[75,120];if(days<214)return[120,180];if(days<305)return[150,210];if(days<450)return[180,240];return[240,360]}
+function sleepsSorted(){return EV().filter(e=>e.type==='sleep').sort((a,b)=>a.t-b.t)}
+function myWake(){const sl=sleepsSorted().filter(e=>e.t>Date.now()-4*864e5),g=[];for(let i=1;i<sl.length;i++){const w=(sl[i].t-(sl[i-1].t+sl[i-1].sec*1000))/60000;if(w>=10&&w<=300)g.push(w)}if(g.length<3)return 0;g.sort((a,b)=>a-b);return Math.round(g[Math.floor(g.length/2)])}
+function rWake(now){if(S.run.sleep)return '';const sl=sleepsSorted(),l=sl[sl.length-1];if(!l)return '';
+  const end=l.t+l.sec*1000,aw=Math.round((now-end)/60000);if(aw<0||aw>12*60)return '';
+  const [a,b]=wakeNorm((now-S.birth)/864e5),my=myWake();
+  const st=aw<a-10?['var(--ok)','Бодрствует','До сна ещё примерно '+(a-aw)+' мин. Можно покормить, пообщаться, выложить на животик.']:aw<=b?['var(--dia)','Пора укладывать','Сейчас хорошее время для сна: затемните комнату, запеленайте, включите белый шум (вкладка «Ещё»).']:['var(--warn)','Перегул','Малыш бодрствует дольше обычного для возраста, может капризничать и хуже засыпать. Уложите как можно скорее, в спокойной обстановке.'];
+  return `<div class="card" style="border-left:6px solid ${st[0]}"><b>😴 Не спит ${dur(now-end)}</b> · ${st[1]}<div class="mute" style="font-size:13px;margin-top:4px">Ориентир для возраста: ${a}–${b} мин бодрствования${my?`, у вашего малыша обычно ~${my} мин`:''}. ${st[2]}</div></div>`}
+
+/* ---------- таймер в шторке Android ---------- */
+let ongKey='';
+function syncOngoing(){if(typeof Android==='undefined'||!Android.ongoing)return;const r=S.run;let t='',st=0;
+  if(r.breast){t='🤱 Кормление грудью, '+(r.breast.side==='L'?'левая':'правая');st=r.breast.start}else if(r.sleep){t='😴 Малыш спит';st=r.sleep}else if(r.photo){t='💡 Фотолампа';st=r.photo}
+  const k=t+st;if(k===ongKey)return;ongKey=k;try{if(st)Android.ongoing(t,st);else Android.ongoingCancel()}catch(e){}}
+
+/* ---------- напоминание о лекарстве ---------- */
+let medKey='';
+function nextMed(){const m=S.mrem;if(!m||!m.on)return 0;const l=EV().filter(e=>e.type==='med'&&e.med===m.k).reduce((x,e)=>Math.max(x,e.t),0);return l?l+m.h*H:0}
+function schedMed(){if(typeof Android==='undefined'||!Android.remind2)return;const t=nextMed(),k=t&&t>Date.now()?String(t)+S.mrem.k:'';if(k===medKey)return;medKey=k;
+  try{if(k)Android.remind2(8,t,'Пора дать: '+MED[S.mrem.k].t,'Прошло '+S.mrem.h+' ч с прошлого приёма ('+hm(t-S.mrem.h*H)+'). Нажмите, чтобы записать.');else Android.remindCancel2(8)}catch(e){}}
+function setMrem(on,h,k){S.mrem=S.mrem||{on:false,h:8,k:'vitd'};if(on!=null)S.mrem.on=on;if(h)S.mrem.h=+h;if(k)S.mrem.k=k;if(S.mrem.on&&typeof Android!=='undefined'&&Android.askNotif)try{Android.askNotif()}catch(e){}medKey='x';save(true);render()}
+function medRemCard(){const r=S.mrem||{on:false,h:8,k:'vitd'},nx=nextMed();
+  let h=`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px"><label style="margin:0;display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" ${r.on?'checked':''} onchange="setMrem(this.checked)">🔔 Напоминать о лекарстве</label>`;
+  if(r.on)h+=`<div class="row" style="margin-top:8px"><select onchange="setMrem(null,null,this.value)">${Object.keys(MED).map(k=>`<option value="${k}" ${r.k===k?'selected':''}>${MED[k].t}</option>`).join('')}</select><select onchange="setMrem(null,this.value)">${[4,6,8,12,24].map(x=>`<option value="${x}" ${r.h==x?'selected':''}>каждые ${x} ч</option>`).join('')}</select></div><div class="mute" style="font-size:13px;margin-top:6px">${nx?(nx>Date.now()?'Следующее напоминание в '+hm(nx)+(nx-Date.now()>864e5/2?' ('+dayLabel(nx).trim()+')':''):'Время прошло, отметьте приём, и напоминание поставится заново'):'Появится после первой отметки этого лекарства'}</div>`;
+  if(typeof Android==='undefined'||!Android.remind2)h+=`<div class="note" style="margin-top:8px">Уведомления работают только в приложении для Android.</div>`;
+  return h+`</div>`}
+
+/* ---------- раздел «Ещё» ---------- */
+let msub=null;
+function setM(k){msub=k;render();scrollTo(0,0)}
+const MORE=[['noise','🌧','Белый шум'],['clothes','🧥','Что надеть'],['vax','💉','Прививки'],['ach','⭐','Достижения'],['report','📄','Отчёт врачу'],['theme','🌙','Тема']];
+function rMore(){
+  if(!msub)return `<div class="card"><h2>Ещё</h2><div class="mgrid">${MORE.map(([k,e,t])=>`<button class="mb" onclick="setM('${k}')"><span>${e}</span>${t}</button>`).join('')}</div></div>`+(noise.on?`<div class="card"><b>🌧 Играет: ${NOISES[noise.k]}</b> <button class="sec" onclick="noiseStop()">Стоп</button></div>`:'');
+  const back=`<button class="sec noprint" style="margin-bottom:12px" onclick="setM(null)">← Назад</button>`;
+  return back+({noise:rNoise,clothes:rClothes,vax:rVax,ach:rAch,report:rReport,theme:rTheme})[msub]()}
+
+/* белый шум: синтез в браузере, без файлов */
+const NOISES={white:'Белый шум',pink:'Розовый шум (мягче)',brown:'Коричневый шум (гул)',shh:'Шшш (как мама)',heart:'Стук сердца',rain:'Дождь'};
+const noise={on:false,k:'pink',vol:0.5,min:30,ctx:null,g:null,nodes:[],end:0,timer:null};
+function nbuf(ctx,kind){const n=ctx.sampleRate*4,b=ctx.createBuffer(1,n,ctx.sampleRate),d=b.getChannelData(0);let l=0,b0=0,b1=0,b2=0,b3=0,b4=0,b5=0,b6=0;
+  for(let i=0;i<n;i++){const w=Math.random()*2-1;
+    if(kind==='brown'){l=(l+0.02*w)/1.02;d[i]=l*3.5}
+    else if(kind==='pink'||kind==='rain'){b0=.99886*b0+w*.0555179;b1=.99332*b1+w*.0750759;b2=.969*b2+w*.153852;b3=.8665*b3+w*.3104856;b4=.55*b4+w*.5329522;b5=-.7616*b5-w*.016898;d[i]=(b0+b1+b2+b3+b4+b5+b6+w*.5362)*.11;b6=w*.115926}
+    else d[i]=w*.5}
+  return b}
+function noiseStart(k){noiseStop(true);noise.k=k||noise.k;const C=window.AudioContext||window.webkitAudioContext;if(!C){alert('Звук не поддерживается на этом устройстве');return}
+  const ctx=noise.ctx=noise.ctx||new C();if(ctx.state==='suspended')ctx.resume();
+  const g=noise.g=ctx.createGain();g.gain.value=0;g.connect(ctx.destination);g.gain.linearRampToValueAtTime(noise.vol,ctx.currentTime+3);
+  const src=ctx.createBufferSource();src.loop=true;noise.nodes=[src];
+  if(noise.k==='heart'){const sr=ctx.sampleRate,n=Math.round(sr*0.85),hb=ctx.createBuffer(1,n,sr),d=hb.getChannelData(0);
+    [[0,1],[0.28,0.7]].forEach(([o,a])=>{const s0=Math.round(o*sr);for(let i=0;i<sr*0.25&&s0+i<n;i++){const t=i/sr;d[s0+i]+=a*Math.sin(2*Math.PI*(48+30*Math.exp(-t*30))*t)*Math.exp(-t*22)}});
+    src.buffer=hb;src.connect(g)}
+  else if(noise.k==='shh'){src.buffer=nbuf(ctx,'white');const f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=3000;f.Q.value=0.7;const am=ctx.createGain();am.gain.value=0.6;const lfo=ctx.createOscillator();lfo.frequency.value=0.35;const lg=ctx.createGain();lg.gain.value=0.4;lfo.connect(lg);lg.connect(am.gain);lfo.start();src.connect(f);f.connect(am);am.connect(g);noise.nodes.push(f,am,lfo,lg)}
+  else if(noise.k==='rain'){src.buffer=nbuf(ctx,'pink');const f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=400;src.connect(f);f.connect(g);noise.nodes.push(f)}
+  else{src.buffer=nbuf(ctx,noise.k);src.connect(g)}
+  src.start();noise.on=true;noise.end=noise.min?Date.now()+noise.min*60000:0;clearInterval(noise.timer);
+  noise.timer=setInterval(()=>{if(noise.end&&Date.now()>=noise.end-15000){const c=noise.ctx;noise.g.gain.cancelScheduledValues(c.currentTime);noise.g.gain.setValueAtTime(noise.g.gain.value,c.currentTime);noise.g.gain.linearRampToValueAtTime(0,c.currentTime+14);clearInterval(noise.timer);setTimeout(()=>{noiseStop()},15000)}else if(tab==='more'&&msub==='noise'){const el=$('#nleft');if(el)el.textContent=noise.end?'Выключится через '+dur(noise.end-Date.now()):'Без таймера'}},5000);
+  render()}
+function noiseStop(q){noise.nodes.forEach(n=>{try{n.stop&&n.stop()}catch(e){}try{n.disconnect()}catch(e){}});noise.nodes=[];if(noise.g)try{noise.g.disconnect()}catch(e){}clearInterval(noise.timer);noise.on=false;if(!q)render()}
+function noiseVol(v){noise.vol=+v;if(noise.g&&noise.ctx)noise.g.gain.setTargetAtTime(noise.vol,noise.ctx.currentTime,0.1)}
+function rNoise(){
+  let h=`<div class="card"><h2>🌧 Белый шум</h2><div class="mgrid">${Object.keys(NOISES).map(k=>`<button class="chip${noise.on&&noise.k===k?' on':''}" onclick="noiseStart('${k}')">${NOISES[k]}</button>`).join('')}</div>`;
+  h+=`<label>Громкость</label><input type="range" min="0.05" max="1" step="0.05" value="${noise.vol}" oninput="noiseVol(this.value)" style="padding:0">`;
+  h+=`<label>Выключить через</label><select onchange="noise.min=+this.value;if(noise.on)noiseStart()">${[[15,'15 мин'],[30,'30 мин'],[45,'45 мин'],[60,'1 час'],[120,'2 часа'],[0,'не выключать']].map(([v,t])=>`<option value="${v}" ${noise.min===v?'selected':''}>${t}</option>`).join('')}</select>`;
+  if(noise.on)h+=`<div class="row" style="margin-top:10px;align-items:center"><b style="flex:1">▶ ${NOISES[noise.k]}</b><button class="act b-stop" style="flex:0 0 auto;min-height:0;padding:10px 18px" onclick="noiseStop()">Стоп</button></div><div class="mute" id="nleft" style="font-size:13px">${noise.end?'Выключится через '+dur(noise.end-Date.now()):'Без таймера'}</div>`;
+  h+=`<div class="note" style="margin-top:10px">Ставьте телефон не ближе 2 метров от кроватки и на тихую громкость, тише воды из-под крана. В конце звук плавно затихает. На iPhone звук останавливается, если заблокировать экран или свернуть Safari. На Android он может прерваться при блокировке экрана.</div></div>`;
+  return h}
+
+/* что надеть на прогулку */
+const CL={t:5,wind:0,wet:0,act:'pram'};
+function rClothes(){
+  const age=(Date.now()-S.birth)/864e5;let t=CL.t;if(CL.wind)t-=5;if(CL.wet)t-=3;if(CL.act==='sling')t+=5;if(CL.act==='active')t+=7;
+  let L,hat,extra=[],walk;
+  if(t>=25){L=['подгузник и тонкое боди с коротким рукавом или распашонка'];hat='панамка или тонкий чепчик';walk='гуляйте в тени, избегайте солнца с 11 до 16';extra=['вода или грудь чаще (жарко)','лёгкая муслиновая пелёнка от солнца, не закрывайте ею коляску наглухо']}
+  else if(t>=20){L=['хлопковое боди с длинным рукавом','тонкий слип или ползунки'];hat='тонкая хлопковая шапочка';walk='без ограничений по времени'}
+  else if(t>=15){L=['боди','слип','тонкая кофточка или трикотажный комбинезон'];hat='тонкая шапочка';walk='без ограничений';extra=['лёгкий плед']}
+  else if(t>=10){L=['боди','слип','флисовый или плотный трикотажный комбинезон'];hat='трикотажная шапочка';walk='1–2 часа';extra=['плед или конверт','носочки']}
+  else if(t>=0){L=['боди','слип','флисовый комбинезон','демисезонный комбинезон или конверт'];hat='трикотажная шапка, в ветер — плотнее';walk='1–1,5 часа';extra=['носки','плед в коляску']}
+  else if(t>=-10){L=['боди с длинным рукавом','слип','флис или шерсть','зимний комбинезон или конверт на пуху/овчине'];hat='тёплая шапка, под ней тонкий чепчик';walk='30–60 минут';extra=['тёплые носки','варежки, если ручки снаружи','тёплое одеяло в коляску']}
+  else if(t>=-15){L=['боди','слип','шерстяной или флисовый слой','зимний конверт на овчине'];hat='тёплая шапка с чепчиком под ней';walk='не дольше 20–30 минут';extra=['одеяло','защитный крем на щёки (без воды)']}
+  else{L=null}
+  let h=`<div class="card"><h2>🧥 Что надеть на прогулку</h2><label>Температура на улице, °C</label><input type="number" inputmode="numeric" value="${CL.t}" onchange="CL.t=+this.value;render()">`;
+  h+=`<div class="row" style="margin-top:8px"><button class="chip${CL.wind?' on':''}" onclick="CL.wind=!CL.wind;render()">💨 Сильный ветер</button><button class="chip${CL.wet?' on':''}" onclick="CL.wet=!CL.wet;render()">🌧 Дождь или снег</button></div>`;
+  h+=`<label>Малыш на прогулке</label><select onchange="CL.act=this.value;render()">${[['pram','спит в коляске'],['sling','в слинге или эргорюкзаке'],['active','бегает, играет (от года)']].map(([v,x])=>`<option value="${v}" ${CL.act===v?'selected':''}>${x}</option>`).join('')}</select></div>`;
+  if(!L)h+=`<div class="card"><div class="note">Ниже −15 °C (с учётом ветра) с малышом лучше не гулять. Проветрите комнату или устройте короткую прогулку на балконе, уточните у педиатра.</div></div>`;
+  else h+=`<div class="card"><h2>Слои (снизу вверх)</h2><ol style="margin:0;padding-left:20px">${L.map(x=>`<li>${x}</li>`).join('')}</ol><div style="margin-top:8px"><b>Голова:</b> ${hat}</div>${extra.length?`<div style="margin-top:6px"><b>Ещё:</b> ${extra.join('; ')}</div>`:''}<div style="margin-top:6px"><b>Прогулка:</b> ${walk}</div>${age<14&&t<-5?'<div class="note">В первые 2 недели в мороз начинайте с 10–15 минут и увеличивайте постепенно.</div>':''}${CL.act==='sling'?'<div class="mute" style="font-size:13px;margin-top:6px">В слинге малыша греет тепло мамы, поэтому одного слоя меньше. Сверху нужна слинго-куртка или накидка.</div>':''}</div>`;
+  h+=`<div class="card"><h2>Как проверить</h2><ul style="margin:0;padding-left:20px"><li>Трогайте шею или спинку между лопатками, а не руки и нос. Тёплая и сухая — нормально, мокрая — перегрели, прохладная — добавьте слой.</li><li>Малыш перегревается чаще, чем мёрзнет: в коляске он одет на 1 слой теплее взрослого, не на 3.</li><li>В помещении и машине сразу снимайте верхний слой.</li></ul></div>`;
+  h+=`<div class="card"><h2>Что взять с собой</h2><ul style="margin:0;padding-left:20px"><li>2–3 подгузника, влажные салфетки, пелёнка</li><li>запасной слип и боди</li><li>${S.bc==='formula'||EV().some(e=>e.type==='formula'&&e.t>Date.now()-3*864e5)?'бутылочка, порция смеси и термос с водой':'накидка для кормления'}</li><li>плед, дождевик на коляску, соска, если пользуетесь</li></ul></div>`;
+  return h}
+
+/* прививки: Постановление Правительства РК от 24.09.2020 № 612 (ред. от 20.02.2024 № 102) */
+const VAX=[[0,'1–4 дня',[['bcg','БЦЖ (туберкулёз)'],['hb1','Гепатит B, 1-я']]],
+  [61,'2 месяца',[['hb2','Гепатит B, 2-я'],['pol1','Полиомиелит, 1-я'],['dtp1','Коклюш, дифтерия, столбняк (АбКДС), 1-я'],['hib1','Гемофильная инфекция (Hib), 1-я'],['pcv1','Пневмококк, 1-я']]],
+  [91,'3 месяца',[['pol2','Полиомиелит, 2-я'],['dtp2','АбКДС, 2-я'],['hib2','Hib, 2-я']]],
+  [122,'4 месяца',[['hb3','Гепатит B, 3-я'],['pol3','Полиомиелит, 3-я'],['dtp3','АбКДС, 3-я'],['hib3','Hib, 3-я'],['pcv2','Пневмококк, 2-я']]],
+  [365,'12–15 месяцев',[['pol4','Полиомиелит, ревакцинация'],['pcv3','Пневмококк, ревакцинация'],['mmr1','Корь, краснуха, паротит (ККП), 1-я']]],
+  [548,'18 месяцев',[['pol5','Полиомиелит, ревакцинация'],['dtp4','АбКДС, ревакцинация'],['hib4','Hib, ревакцинация']]],
+  [730,'2 года',[['hav1','Гепатит A, 1-я']]],
+  [913,'2,5 года',[['hav2','Гепатит A, 2-я']]],
+  [2190,'6 лет (1 класс)',[['dtp5','АбКДС, ревакцинация'],['mmr2','ККП, 2-я']]]];
+function vaxName(k){for(const r of VAX)for(const v of r[2])if(v[0]===k)return v[1];return k||''}
+function vaxDone(){const m={};EV().filter(e=>e.type==='vax').forEach(e=>{if(!m[e.vk]||m[e.vk].t>e.t)m[e.vk]=e});return m}
+function vaxTap(k){const d=vaxDone()[k];if(d){if(confirm('Отменить отметку «'+vaxName(k)+'» от '+dayLabel(d.t).trim()+'?')){d.d=1;d.u=Date.now();d.dirty=1;save();render()}return}add('vax',{vk:k})}
+function rVax(){const dn=vaxDone(),age=(Date.now()-S.birth)/864e5;let next=null;
+  let h=`<div class="card"><h2>💉 Прививки</h2>`+timeBox()+`<div class="mute" style="font-size:13px;margin-top:8px">Нажмите на прививку, когда её сделали. Для прошлой даты включите «Записать задним числом». Повторное нажатие снимает отметку.</div></div>`;
+  VAX.forEach(([d0,lbl,list])=>{const due=S.birth+d0*864e5,all=list.every(v=>dn[v[0]]);if(!all&&!next)next=lbl;
+    const late=!all&&age>d0+30;
+    h+=`<div class="card" style="border-left:6px solid ${all?'var(--ok)':late?'var(--warn)':age>=d0-7?'var(--dia)':'var(--line)'}"><b>${lbl}</b> <span class="mute" style="font-size:13px">· с ${pad(new Date(due).getDate())}.${pad(new Date(due).getMonth()+1)}.${new Date(due).getFullYear()}</span><div style="display:flex;flex-direction:column;gap:6px;margin-top:8px">${list.map(([k,t])=>`<button class="chip${dn[k]?' on':''}" style="text-align:left" onclick="vaxTap('${k}')">${dn[k]?'✓ ':'○ '}${t}${dn[k]?' · '+dayLabel(dn[k].t).trim():''}</button>`).join('')}</div></div>`});
+  h+=`<div class="card"><div class="mute" style="font-size:13px">Календарь по постановлению Правительства РК от 24.09.2020 № 612 (ред. от 20.02.2024 № 102). Точные даты и вакцины назначает поликлиника по месту прикрепления, сверяйтесь с прививочным паспортом. Пропущенную прививку можно сделать позже, по графику догоняющей вакцинации.</div></div>`;
+  return h}
+
+/* достижения */
+const ACH=['Первая улыбка','Держит голову','Гулит','Переворачивается','Первый зуб','Сидит сам','Ползает','Встаёт у опоры','Первые шаги','Первое слово'];
+function addAch(x){const v=(x||($('#acx')||{}).value||'').trim().slice(0,80);if(!v){alert('Напишите, что случилось');return}add('ach',{txt:v})}
+function rAch(){const l=EV().filter(e=>e.type==='ach').sort((a,b)=>b.t-a.t),have={};l.forEach(e=>have[e.txt]=e);
+  let h=`<div class="card"><h2>⭐ Достижения</h2>`+timeBox()+`<div class="row" style="flex-wrap:wrap;margin-top:8px">${ACH.map(a=>`<button class="chip${have[a]?' on':''}" style="min-width:46%" ${have[a]?'disabled':''} onclick="addAch('${a}')">${have[a]?'✓ ':''}${a}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="acx" placeholder="своё: например, первое купание"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="addAch()">Записать</button></div></div>`;
+  if(l.length)h+=`<div class="card"><h2>Хроника</h2>${l.map(e=>evRow(e).replace(/<span class="t"[^>]*>[^<]*/,'<span class="t" style="min-width:110px">'+dayLabel(e.t).trim()+'<br>'+Math.floor((e.t-S.birth)/864e5+1)+'-е сутки')).join('')}</div>`;
+  return h}
+
+/* отчёт для врача */
+let repDays=7;
+function rReport(){const now=Date.now(),t0=new Date(now);t0.setHours(0,0,0,0);const rows=[];
+  for(let i=repDays-1;i>=0;i--){const a=t0.getTime()-i*864e5,s=stats(a,a+864e5);rows.push([dayLabel(a).trim(),s])}
+  const from=t0.getTime()-(repDays-1)*864e5,inP=e=>e.t>=from;
+  const w=EV().filter(e=>e.type==='weight').sort((a,b)=>a.t-b.t),hts=EV().filter(e=>(e.type==='ht'||e.type==='hc')).sort((a,b)=>a.t-b.t);
+  const meds=EV().filter(e=>e.type==='med'&&inP(e)),mc={};meds.forEach(e=>{const k=(MED[e.med]||MED.oth).t;mc[k]=(mc[k]||0)+1});
+  const cr=EV().filter(e=>e.type==='cry'&&inP(e)),jb=EV().filter(e=>e.type==='jaun'&&e.bv).sort((a,b)=>b.t-a.t)[0];
+  const vx=EV().filter(e=>e.type==='vax').sort((a,b)=>a.t-b.t);
+  let h=`<div class="card noprint"><div class="row"><select onchange="repDays=+this.value;render()">${[3,7,14,30].map(x=>`<option value="${x}" ${repDays===x?'selected':''}>за ${x} дн.</option>`).join('')}</select><button class="act b-milk" style="min-height:0;padding:10px" onclick="printRep()">🖨 Печать / PDF</button></div></div>`;
+  h+=`<div class="card"><h2>${esc(S.name||'Малыш')}: отчёт для педиатра</h2><div style="font-size:14px">Дата рождения: ${new Date(S.birth).toLocaleDateString('ru-RU')} · возраст ${Math.floor((now-S.birth)/864e5)} сут.${S.bw?' · вес при рождении '+S.bw+' г':''}<br>Период: ${dayLabel(from).trim()} – ${dayLabel(now).trim()}</div></div>`;
+  h+=`<div class="card"><h2>По дням</h2><div style="overflow-x:auto"><table><tr><th>День</th><th>Корм.</th><th>Смесь, мл</th><th>Сцеж., мл</th><th>Грудь, мин</th><th>Мокр.</th><th>Стул</th><th>Сон</th></tr>${rows.map(([d,s])=>`<tr><td>${d}</td><td>${s.feeds}</td><td>${s.ml}</td><td>${s.pm}</td><td>${s.bm}</td><td>${s.wet}</td><td>${s.stool}</td><td>${dur(s.sleep).replace(' мин','м').replace(' ч ','ч ')}</td></tr>`).join('')}</table></div></div>`;
+  h+=`<div class="card"><h2>Рост и вес</h2>${w.length?'<div style="font-size:14px">Вес: '+w.slice(-6).map(e=>dayLabel(e.t).trim()+' — '+e.g+' г').join('; ')+'</div>':'<div class="mute">Вес не записан</div>'}${hts.length?'<div style="font-size:14px;margin-top:4px">'+hts.slice(-4).map(e=>dayLabel(e.t).trim()+' — '+evText(e).replace(/^\S+\s/,'')).join('; ')+'</div>':''}</div>`;
+  h+=`<div class="card"><h2>Прочее за период</h2><div style="font-size:14px">Лекарства: ${Object.keys(mc).length?Object.keys(mc).map(k=>k+' × '+mc[k]).join(', '):'нет'}<br>Эпизоды плача: ${cr.length}${cr.length?' ('+Object.entries(cr.reduce((m,e)=>{const k=(CRY[e.why]||CRY.unk).t.toLowerCase();m[k]=(m[k]||0)+1;return m},{})).map(([k,v])=>k+' '+v).join(', ')+')':''}${jb?'<br>Последний билирубин: '+jb.bv+' мкмоль/л, '+dayLabel(jb.t).trim():''}<br>Прививки: ${vx.length?vx.map(e=>vaxName(e.vk)+' ('+dayLabel(e.t).trim()+')').join('; '):'не отмечены'}</div></div>`;
+  return h}
+function printRep(){if(typeof Android!=='undefined'&&Android.print){try{Android.print()}catch(e){alert('Печать недоступна')}}else window.print()}
+
+/* тема */
+function rTheme(){const c=S.theme||'auto';return `<div class="card"><h2>🌙 Тема</h2><div class="mgrid">${[['auto','Как в телефоне'],['light','Светлая'],['dark','Тёмная (для ночи)']].map(([k,t])=>`<button class="chip${c===k?' on':''}" onclick="S.theme='${k}';save(true);render()">${t}</button>`).join('')}</div></div>`}
+
 /* ---------- лекарства и добавки ---------- */
 const MED={sim:{e:'🫧',t:'Симетикон'},pre:{e:'🦠',t:'Пребиотик'},vitd:{e:'☀️',t:'Витамин D'},oth:{e:'💊',t:'Другое'}};
 function addMed(k){const n=($('#mnote')||{}).value||'';const dd={med:k};if(n.trim())dd.note=n.trim().slice(0,60);add('med',dd)}
@@ -293,7 +446,7 @@ function rMed(now){
   const all=EV().filter(e=>e.type==='med').sort((a,b)=>b.t-a.t),day=now-864e5;
   const lines=Object.keys(MED).map(k=>{const l=all.filter(e=>e.med===k);if(!l.length)return '';const c=l.filter(e=>e.t>day).length;return `<div style="font-size:14px;margin-top:6px">${MED[k].e} ${MED[k].t}: последний раз ${hm(l[0].t)} (${dur(Math.max(0,now-l[0].t))} назад)${c?', за сутки: '+c:''}</div>`}).join('');
   h+=lines||`<div class="mute" style="font-size:13px;margin-top:8px">Пока ничего не отмечено.</div>`;
-  h+=`<div class="note" style="margin-top:8px">Дозу и схему назначает педиатр, ориентируйтесь на инструкцию к препарату. Здесь только отметка, когда дали.</div></div>`;
+  h+=medRemCard()+`<div class="note" style="margin-top:8px">Дозу и схему назначает педиатр, ориентируйтесь на инструкцию к препарату. Здесь только отметка, когда дали.</div></div>`;
   return h}
 
 /* ---------- мама: вес и сон ---------- */
@@ -399,7 +552,7 @@ setInterval(updateLive,1000);
 
 /* ---------- облако (Firebase, REST) ---------- */
 let syncing=false,kickT=0,httpN=0;const pend={};
-const OVERLAP=6*36e5, PICK=['id','type','t','u','side','sec','ml','g','wet','stool','d','kind','place','w','x','bv','z','why','kg','med','note'];
+const OVERLAP=6*36e5, PICK=['id','type','t','u','side','sec','ml','g','wet','stool','d','kind','place','w','x','bv','z','why','kg','med','note','vk','cm','txt'];
 const cloudOn=()=>!!(FB.apiKey&&FB.projectId&&S&&S.sync&&S.sync.code);
 const dbBase=()=>'https://firestore.googleapis.com/v1/projects/'+FB.projectId+'/databases/(default)/documents';
 const dbName=()=>'projects/'+FB.projectId+'/databases/(default)/documents';
@@ -467,7 +620,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
-const APP_VER='2.1.1 (08.12.2026)';
+const APP_VER='2.2 (14.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
