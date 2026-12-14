@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#2b3a67">
+<meta name="theme-color" content="#fbf7f1">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Малыш">
@@ -69,6 +69,62 @@ td,th{padding:6px 4px;border-top:1px solid var(--line);text-align:left}
 .ov .card{width:100%;max-width:420px;margin:0}
 .ov .card{max-height:92vh;overflow:auto}
 label{display:block;font-size:13px;color:var(--mute);margin:10px 0 4px}
+
+/* ===== тёплый стиль: кремовый фон, пастельные карточки ===== */
+:root{--bg:#fbf7f1;--card:#fff;--ink:#3b2a20;--mute:#9b8574;--line:#efe3d4;--main:#d9663f;--accent2:#2f8fd8;
+ --breast:#e0607e;--milk:#2f8fd8;--dia:#d99227;--sleep:#6f63d6;--ok:#3aa676;--warn:#e5484d;
+ --t-breast:#fde7ec;--t-milk:#e3f0fc;--t-dia:#fff0d8;--t-sleep:#ebe9fc;--t-ok:#e1f4ea;--t-cry:#fde9e2;--t-med:#efe7fb;--t-mom:#fbe8f2;--t-lamp:#fff6cf;--t-gray:#f3ede5;--shadow:0 2px 10px rgba(120,80,40,.07)}
+html.dark{--bg:#1d1814;--card:#29221d;--ink:#f4eae0;--mute:#b4a291;--line:#3b3129;--main:#ec8a62;--accent2:#5aaaf0;
+ --t-breast:rgba(224,96,126,.18);--t-milk:rgba(47,143,216,.18);--t-dia:rgba(217,146,39,.18);--t-sleep:rgba(111,99,214,.22);--t-ok:rgba(58,166,118,.18);--t-cry:rgba(229,110,80,.18);--t-med:rgba(150,110,220,.2);--t-mom:rgba(220,100,160,.18);--t-lamp:rgba(230,200,60,.18);--t-gray:rgba(255,255,255,.06);--shadow:none;color-scheme:dark}
+@media(prefers-color-scheme:dark){html:not(.light){--bg:#1d1814;--card:#29221d;--ink:#f4eae0;--mute:#b4a291;--line:#3b3129;--main:#ec8a62;--accent2:#5aaaf0;
+ --t-breast:rgba(224,96,126,.18);--t-milk:rgba(47,143,216,.18);--t-dia:rgba(217,146,39,.18);--t-sleep:rgba(111,99,214,.22);--t-ok:rgba(58,166,118,.18);--t-cry:rgba(229,110,80,.18);--t-med:rgba(150,110,220,.2);--t-mom:rgba(220,100,160,.18);--t-lamp:rgba(230,200,60,.18);--t-gray:rgba(255,255,255,.06);--shadow:none;color-scheme:dark}}
+body{background-color:var(--bg);background-image:radial-gradient(rgba(150,110,70,.16) 1px,transparent 1.4px);background-size:18px 18px;font-family:"Nunito","SF Pro Rounded",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+header{background:var(--bg);color:var(--ink);padding:12px 14px 8px;border-bottom:0}
+header>div{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:10px 14px;box-shadow:var(--shadow);flex:1;margin-right:8px;min-width:0}
+header h1{font-size:19px;color:var(--ink);font-weight:800}
+header small{opacity:1;color:var(--mute)}
+#hage{display:inline-block;background:var(--t-dia);color:#b86a17;border-radius:8px;padding:1px 8px;margin-top:3px;font-weight:700;font-size:12px}
+html.dark #hage{color:#f2b766}
+#hsync{font-size:12px;margin-top:2px}
+header button{background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:10px 12px;font-size:14px;font-weight:600}
+.card{border-radius:20px;border:1px solid var(--line);box-shadow:var(--shadow);padding:16px}
+.card h2{font-size:12px;letter-spacing:.08em;color:var(--mute);font-weight:800}
+.big{color:var(--ink);font-weight:800}
+button{font-family:inherit}
+button.act{border-radius:16px;font-weight:700;box-shadow:none}
+button.act.b-breast{background:var(--t-breast);color:var(--breast)}button.act.b-milk{background:var(--t-milk);color:var(--milk)}button.act.b-dia{background:var(--t-dia);color:#b8741a}button.act.b-sleep{background:var(--t-sleep);color:var(--sleep)}
+html.dark button.act.b-dia{color:#f2b766}
+button.act.b-stop{background:var(--accent2);color:#fff}
+button.chip{border:1px solid var(--line);background:var(--t-gray);color:var(--ink);border-radius:14px;font-weight:700}
+button.chip.on{background:var(--t-ok);color:var(--ok);border-color:transparent}
+button.sec{background:var(--t-gray);border:1px solid var(--line);border-radius:14px;font-weight:600}
+input,select{background:var(--t-gray);border:1px solid var(--line);border-radius:14px}
+input:focus,select:focus{outline:2px solid var(--main);outline-offset:0}
+.banner{color:var(--ink);border-radius:20px;border:1px solid var(--line);box-shadow:var(--shadow);padding:14px}
+.banner.b-breast{background:var(--t-breast)}.banner.b-sleep{background:var(--t-sleep)}.banner.b-dia{background:var(--t-lamp)}.banner.b-milk{background:var(--t-milk)}
+.banner b{font-size:28px;font-weight:800;font-variant-numeric:tabular-nums}
+.banner button.sec{background:rgba(255,255,255,.7)}
+html.dark .banner button.sec{background:rgba(0,0,0,.2)}
+.mb{border-radius:20px;border:1px solid var(--line);box-shadow:var(--shadow);font-weight:700;padding:12px 4px 10px}
+.mb span{width:44px;height:44px;line-height:44px;border-radius:14px;margin:0 auto 6px;font-size:24px;background:var(--t-gray)}
+.mb[data-k=feed]{background:var(--t-breast)}.mb[data-k=dia]{background:var(--t-ok)}.mb[data-k=sleep]{background:var(--t-sleep)}.mb[data-k=cry]{background:var(--t-cry)}.mb[data-k=med]{background:var(--t-med)}.mb[data-k=mom]{background:var(--t-mom)}.mb[data-k=lamp]{background:var(--t-lamp)}
+.mb[data-k=noise]{background:var(--t-sleep)}.mb[data-k=clothes]{background:var(--t-milk)}.mb[data-k=vax]{background:var(--t-ok)}.mb[data-k=ach]{background:var(--t-lamp)}.mb[data-k=food]{background:var(--t-dia)}.mb[data-k=teeth]{background:var(--t-gray)}.mb[data-k=dev]{background:var(--t-breast)}.mb[data-k=report]{background:var(--t-milk)}.mb[data-k=theme]{background:var(--t-sleep)}
+.mb span{background:rgba(255,255,255,.75)}html.dark .mb span{background:rgba(0,0,0,.18)}
+.mb.on{background:var(--main)!important;color:#fff;border-color:var(--main)}
+button.seg{border-radius:16px;background:var(--t-gray);font-weight:700}
+button.seg.on{background:var(--t-breast);color:var(--breast);border-color:var(--breast)}
+button.seg.mon.on{background:var(--t-milk);color:var(--milk);border-color:var(--milk)}
+.grid div{background:var(--t-gray);border-radius:14px;padding:8px 2px}
+.grid div b{font-weight:800}
+.dayh{color:var(--ink)}
+nav{background:var(--card);border-top:1px solid var(--line);border-radius:22px 22px 0 0;box-shadow:0 -4px 16px rgba(120,80,40,.08)}
+nav button{font-weight:600}
+nav button.on{color:var(--main)!important;font-weight:800}
+nav button.on i{transform:scale(1.12)}
+.note{background:var(--t-dia);border-radius:14px}
+details{border-top:1px dashed var(--line)}
+summary::after{color:var(--main)}
+.ov .card{border-radius:24px}
 </style>
 </head>
 <body>
@@ -279,7 +335,7 @@ function rMenu(now,d){
   const items=[['feed','🍼','Кормление'],['dia','🧷','Подгузник'],['sleep','😴','Сон'],['cry','😭','Плач'],['med','💊','Лекарства'],['mom','🤱','Мама']];
   if(lamp)items.splice(5,0,['lamp','💡','Лампа']);
   if(S.run.breast&&sub==null){sub='feed';fsub='breast'}
-  let h=`<div class="menu">${items.map(([k,e,t])=>`<button class="mb${sub===k?' on':''}" onclick="setSub('${k}')"><span>${e}</span>${t}</button>`).join('')}</div>`;
+  let h=`<div class="menu">${items.map(([k,e,t])=>`<button class="mb${sub===k?' on':''}" data-k="${k}" onclick="setSub('${k}')"><span>${e}</span>${t}</button>`).join('')}</div>`;
   if(sub==='feed'){
     h+=`<div class="card"><div class="row"><button class="seg${fsub==='breast'?' on':''}" onclick="setF('breast')">🤱 Грудь</button><button class="seg${fsub==='bottle'?' on mon':''}" onclick="setF('bottle')">🍼 Бутылочка</button></div>`;
     if(fsub==='breast')h+=timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div>`;
@@ -330,7 +386,7 @@ let msub=null;
 function setM(k){msub=k;render();scrollTo(0,0)}
 const MORE=[['noise','🌧','Белый шум'],['clothes','🧥','Что надеть'],['vax','💉','Прививки'],['ach','⭐','Достижения'],['food','🥣','Прикорм'],['teeth','🦷','Зубы'],['dev','🧸','Развитие'],['report','📄','Отчёт врачу'],['theme','🌙','Тема']];
 function rMore(){
-  if(!msub)return `<div class="card"><h2>Ещё</h2><div class="mgrid">${MORE.map(([k,e,t])=>`<button class="mb" onclick="setM('${k}')"><span>${e}</span>${t}</button>`).join('')}</div></div>`+(noise.on?`<div class="card"><b>🌧 Играет: ${NOISES[noise.k]}</b> <button class="sec" onclick="noiseStop()">Стоп</button></div>`:'');
+  if(!msub)return `<div class="card"><h2>Ещё</h2><div class="mgrid">${MORE.map(([k,e,t])=>`<button class="mb" data-k="${k}" onclick="setM('${k}')"><span>${e}</span>${t}</button>`).join('')}</div></div>`+(noise.on?`<div class="card"><b>🌧 Играет: ${NOISES[noise.k]}</b> <button class="sec" onclick="noiseStop()">Стоп</button></div>`:'');
   const back=`<button class="sec noprint" style="margin-bottom:12px" onclick="setM(null)">← Назад</button>`;
   return back+({noise:rNoise,clothes:rClothes,vax:rVax,ach:rAch,food:rFood,teeth:rTeeth,dev:rDev,report:rReport,theme:rTheme})[msub]()}
 
@@ -593,7 +649,7 @@ setInterval(()=>{if((tab==='stock'||tab==='jaun')&&S&&!/^(INPUT|SELECT|TEXTAREA)
 function updateLive(){
   if(!S)return;
   const a=Math.floor((Date.now()-S.birth)/864e5),hh=Math.floor((Date.now()-S.birth)/36e5)%24;
-  $('#hage').textContent='Возраст: '+a+' сут. '+hh+' ч · '+dol()+'-е сутки жизни';
+  $('#hage').textContent=a+' дн. '+hh+' ч · '+dol()+'-е сутки жизни';
   const el=$('#since');
   if(el){const st=feedStarts(EV()),last=st[st.length-1];
     if(last){const ms=Date.now()-last;el.textContent=dur(ms)+' назад';el.className='big '+(ms>3*36e5?'warn':ms>2.5*36e5?'':'ok');
@@ -675,7 +731,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
-const APP_VER='2.3 (14.12.2026)';
+const APP_VER='2.4 (15.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
