@@ -142,7 +142,7 @@ function addWeight(){const g=Math.round(+$('#wg').value);if(!g||g<1500||g>9000){
 /* ---------- статистика ---------- */
 function feedStarts(ev){const f=ev.filter(e=>e.type=='breast'||e.type=='formula'||e.type=='pumped').sort((a,b)=>a.t-b.t);const out=[];let last=-1e15;f.forEach(e=>{if(e.t-last>40*60000)out.push(e.t);last=e.t});return out}
 function stats(from,to){const ev=EV().filter(e=>e.t>=from&&e.t<to);let ml=0,pm=0,bm=0,wet=0,st=0,sl=0,ph=0,cry=0;ev.forEach(e=>{if(e.type=='cry')cry++;if(e.type=='photo')ph+=e.sec;if(e.type=='formula')ml+=e.ml;if(e.type=='pumped')pm+=e.ml;if(e.type=='breast')bm+=e.sec/60;if(e.type=='diaper'){if(e.wet)wet++;if(e.stool)st++}if(e.type=='sleep')sl+=e.sec*1000});return{feeds:feedStarts(ev).length,cry,ml,pm,ph,bm:Math.round(bm),wet,stool:st,sleep:sl}}
-function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'mw':return'⚖️ Вес мамы '+e.kg+' кг';case'ms':return'😴 Сон мамы '+dur(e.sec*1000);case'vax':return'💉 Прививка: '+vaxName(e.vk);case'ht':return'📏 Рост '+e.cm+' см';case'hc':return'⭕ Окружность головы '+e.cm+' см';case'ach':return'⭐ '+(e.txt||'');case'med':return'💊 '+(MED[e.med]||MED.oth).t+(e.note?', '+e.note:'');case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
+function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'mw':return'⚖️ Вес мамы '+e.kg+' кг';case'ms':return'😴 Сон мамы '+dur(e.sec*1000);case'vax':return'💉 Прививка: '+vaxName(e.vk);case'ht':return'📏 Рост '+e.cm+' см';case'hc':return'⭕ Окружность головы '+e.cm+' см';case'ach':return'⭐ '+(e.txt||'');case'food':return'🥣 Прикорм: '+(e.txt||'')+(FR[e.why]?' · '+FR[e.why]:'');case'tooth':return'🦷 Зуб: '+toothName(e.vk);case'med':return'💊 '+(MED[e.med]||MED.oth).t+(e.note?', '+e.note:'');case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
 
 /* ---------- отрисовка ---------- */
 function render(){
@@ -328,11 +328,11 @@ function medRemCard(){const r=S.mrem||{on:false,h:8,k:'vitd'},nx=nextMed();
 /* ---------- раздел «Ещё» ---------- */
 let msub=null;
 function setM(k){msub=k;render();scrollTo(0,0)}
-const MORE=[['noise','🌧','Белый шум'],['clothes','🧥','Что надеть'],['vax','💉','Прививки'],['ach','⭐','Достижения'],['report','📄','Отчёт врачу'],['theme','🌙','Тема']];
+const MORE=[['noise','🌧','Белый шум'],['clothes','🧥','Что надеть'],['vax','💉','Прививки'],['ach','⭐','Достижения'],['food','🥣','Прикорм'],['teeth','🦷','Зубы'],['dev','🧸','Развитие'],['report','📄','Отчёт врачу'],['theme','🌙','Тема']];
 function rMore(){
   if(!msub)return `<div class="card"><h2>Ещё</h2><div class="mgrid">${MORE.map(([k,e,t])=>`<button class="mb" onclick="setM('${k}')"><span>${e}</span>${t}</button>`).join('')}</div></div>`+(noise.on?`<div class="card"><b>🌧 Играет: ${NOISES[noise.k]}</b> <button class="sec" onclick="noiseStop()">Стоп</button></div>`:'');
   const back=`<button class="sec noprint" style="margin-bottom:12px" onclick="setM(null)">← Назад</button>`;
-  return back+({noise:rNoise,clothes:rClothes,vax:rVax,ach:rAch,report:rReport,theme:rTheme})[msub]()}
+  return back+({noise:rNoise,clothes:rClothes,vax:rVax,ach:rAch,food:rFood,teeth:rTeeth,dev:rDev,report:rReport,theme:rTheme})[msub]()}
 
 /* белый шум: синтез в браузере, без файлов */
 const NOISES={white:'Белый шум',pink:'Розовый шум (мягче)',brown:'Коричневый шум (гул)',shh:'Шшш (как мама)',heart:'Стук сердца',rain:'Дождь'};
@@ -386,6 +386,61 @@ function rClothes(){
   else h+=`<div class="card"><h2>Слои (снизу вверх)</h2><ol style="margin:0;padding-left:20px">${L.map(x=>`<li>${x}</li>`).join('')}</ol><div style="margin-top:8px"><b>Голова:</b> ${hat}</div>${extra.length?`<div style="margin-top:6px"><b>Ещё:</b> ${extra.join('; ')}</div>`:''}<div style="margin-top:6px"><b>Прогулка:</b> ${walk}</div>${age<14&&t<-5?'<div class="note">В первые 2 недели в мороз начинайте с 10–15 минут и увеличивайте постепенно.</div>':''}${CL.act==='sling'?'<div class="mute" style="font-size:13px;margin-top:6px">В слинге малыша греет тепло мамы, поэтому одного слоя меньше. Сверху нужна слинго-куртка или накидка.</div>':''}</div>`;
   h+=`<div class="card"><h2>Как проверить</h2><ul style="margin:0;padding-left:20px"><li>Трогайте шею или спинку между лопатками, а не руки и нос. Тёплая и сухая — нормально, мокрая — перегрели, прохладная — добавьте слой.</li><li>Малыш перегревается чаще, чем мёрзнет: в коляске он одет на 1 слой теплее взрослого, не на 3.</li><li>В помещении и машине сразу снимайте верхний слой.</li></ul></div>`;
   h+=`<div class="card"><h2>Что взять с собой</h2><ul style="margin:0;padding-left:20px"><li>2–3 подгузника, влажные салфетки, пелёнка</li><li>запасной слип и боди</li><li>${S.bc==='formula'||EV().some(e=>e.type==='formula'&&e.t>Date.now()-3*864e5)?'бутылочка, порция смеси и термос с водой':'накидка для кормления'}</li><li>плед, дождевик на коляску, соска, если пользуетесь</li></ul></div>`;
+  return h}
+
+
+/* ---------- прикорм ---------- */
+const FOODS=[['Овощи',['Кабачок','Брокколи','Цветная капуста','Тыква','Морковь','Картофель','Зелёный горошек']],
+  ['Каши (без глютена)',['Гречневая','Рисовая','Кукурузная']],['Каши (с глютеном)',['Овсяная','Пшеничная','Манная']],
+  ['Кисломолочное',['Кефир','Творог','Йогурт без сахара']],['Фрукты',['Яблоко','Груша','Банан','Слива','Персик']],
+  ['Мясо',['Индейка','Кролик','Говядина','Курица','Конина']],['Другое',['Желток','Растительное масло','Сливочное масло','Рыба (с 8–10 мес)','Печенье детское']]];
+const FR={ok:'всё хорошо',alg:'сыпь / аллергия',no:'не понравилось',st:'проблемы со стулом'};
+let foodPick=null;
+function foodMap(){const m={};EV().filter(e=>e.type==='food').sort((a,b)=>a.t-b.t).forEach(e=>{(m[e.txt]=m[e.txt]||[]).push(e)});return m}
+function addFood(r){const n=foodPick||(($('#fdx')||{}).value||'').trim();if(!n){alert('Выберите продукт');return}add('food',{txt:n.slice(0,40),why:r});foodPick=null}
+function rFood(){const mo=(Date.now()-S.birth)/(30.4*864e5),m=foodMap();
+  let h=`<div class="card"><h2>🥣 Прикорм</h2>`;
+  if(mo<4)h+=`<div class="note">Малышу ${Math.floor(mo*30.4)} дн. Прикорм обычно начинают около 6 месяцев (ВОЗ), не раньше 4 месяцев и только по согласованию с педиатром. До этого нужно только молоко или смесь, даже воду не допаивают без показаний.</div>`;
+  h+=`<details${mo>=4?' open':''}><summary>Как вводить</summary><ul><li>Признаки готовности: уверенно держит голову и сидит с поддержкой, тянется к еде, не выталкивает ложку языком.</li><li>Один новый продукт за 3–5 дней. Утром, с ½–1 чайной ложки, за неделю доводят до нужного объёма.</li><li>Сначала прикорм, потом грудь или смесь. Молоко остаётся основной едой до года.</li><li>По Комаровскому начинают с кисломолочного (кефир, творог). ВОЗ и большинство педиатров — с овощей или безглютеновых каш. Порядок выбирайте с педиатром.</li><li>Без соли, сахара и мёда до года. Цельное коровье молоко как напиток — после года.</li><li>Сыпь, рвота, сильный понос после нового продукта — уберите его и покажите малыша врачу. Отёк лица, затруднённое дыхание — скорая (103).</li></ul></details></div>`;
+  h+=`<div class="card"><h2>Отметить</h2>`+timeBox()+`<div class="mute" style="font-size:13px;margin-top:8px">Выберите продукт ниже или впишите свой, затем нажмите реакцию.</div><div class="row" style="margin-top:8px"><input id="fdx" placeholder="продукт" value="${esc(foodPick||'')}" oninput="foodPick=this.value"></div><div class="row" style="margin-top:8px">${Object.keys(FR).map(k=>`<button class="chip" style="min-width:46%" onclick="addFood('${k}')">${k==='ok'?'🙂':k==='alg'?'🔴':k==='no'?'😖':'💩'} ${FR[k]}</button>`).join('')}</div></div>`;
+  FOODS.forEach(([g,l])=>{h+=`<div class="card"><b>${g}</b><div class="row" style="margin-top:8px">${l.map(f=>{const x=m[f],last=x&&x[x.length-1],bad=x&&x.some(e=>e.why==='alg');return `<button class="chip${x&&!bad?' on':''}" style="${bad?'background:var(--warn);color:#fff;border-color:var(--warn);':''}${foodPick===f?'outline:3px solid var(--main);':''}" onclick="foodPick='${f}';render()">${x?(bad?'⚠ ':'✓ '):''}${f}${last?' · '+dayLabel(x[0].t).trim():''}</button>`}).join('')}</div></div>`});
+  const own=Object.keys(m).filter(f=>!FOODS.some(([,l])=>l.includes(f)));
+  if(own.length)h+=`<div class="card"><b>Свои продукты</b><div class="row" style="margin-top:8px">${own.map(f=>`<button class="chip on" data-f="${esc(f)}" onclick="foodPick=this.dataset.f;render()">✓ ${esc(f)}</button>`).join('')}</div></div>`;
+  const all=EV().filter(e=>e.type==='food').sort((a,b)=>b.t-a.t).slice(0,30);
+  if(all.length)h+=`<div class="card"><h2>Дневник прикорма</h2>${all.map(e=>evRow(e).replace(/<span class="t"[^>]*>[^<]*/,'<span class="t" style="min-width:90px">'+dayLabel(e.t).trim())).join('')}</div>`;
+  return h}
+
+/* ---------- зубы ---------- */
+// молочные зубы: [id, название, срок прорезывания в месяцах]
+const TEETH={U:[['u5r','второй моляр',[25,33]],['u4r','первый моляр',[13,19]],['u3r','клык',[16,22]],['u2r','боковой резец',[9,13]],['u1r','центральный резец',[8,12]],['u1l','центральный резец',[8,12]],['u2l','боковой резец',[9,13]],['u3l','клык',[16,22]],['u4l','первый моляр',[13,19]],['u5l','второй моляр',[25,33]]],
+  L:[['l5r','второй моляр',[23,31]],['l4r','первый моляр',[14,18]],['l3r','клык',[17,23]],['l2r','боковой резец',[10,16]],['l1r','центральный резец',[6,10]],['l1l','центральный резец',[6,10]],['l2l','боковой резец',[10,16]],['l3l','клык',[17,23]],['l4l','первый моляр',[14,18]],['l5l','второй моляр',[23,31]]]};
+function toothName(k){const all=TEETH.U.concat(TEETH.L),t=all.find(x=>x[0]===k);return t?(k[0]==='u'?'верхний ':'нижний ')+t[1]+(k[2]==='r'?' справа':' слева'):k||''}
+function teethDone(){const m={};EV().filter(e=>e.type==='tooth').forEach(e=>{if(!m[e.vk]||m[e.vk].t>e.t)m[e.vk]=e});return m}
+function toothTap(k){const d=teethDone()[k];if(d){if(confirm('Снять отметку: '+toothName(k)+'?')){d.d=1;d.u=Date.now();d.dirty=1;save();render()}return}add('tooth',{vk:k})}
+function rTeeth(){const dn=teethDone(),cnt=Object.keys(dn).length,mo=(Date.now()-S.birth)/(30.4*864e5);
+  const tb=(row,top)=>`<div style="display:grid;grid-template-columns:repeat(10,1fr);gap:3px">${row.map(([k,n,[a,b]])=>{const d=dn[k],w=/моляр/.test(n)?1:0,now=!d&&mo>=a-1&&mo<=b;return `<button onclick="toothTap('${k}')" title="${toothName(k)}" style="aspect-ratio:${w?'1/1.1':'1/1.5'};border-radius:${top?'40% 40% 12px 12px':'12px 12px 40% 40%'};border:2px solid ${d?'var(--ok)':now?'var(--dia)':'var(--line)'};background:${d?'#fff':'var(--bg)'};font-size:11px;padding:0;color:var(--ink)">${d?'🦷':''}</button>`}).join('')}</div>`;
+  let h=`<div class="card"><h2>🦷 Зубы: ${cnt} из 20</h2>`+timeBox()+`<div class="mute" style="font-size:13px;margin:8px 0">Нажмите на зуб, когда он прорезался. Слева на схеме — правая сторона малыша (как смотрите на него).</div><div style="text-align:center;font-size:12px;color:var(--mute)">верхняя челюсть</div>${tb(TEETH.U,1)}<div style="height:10px"></div>${tb(TEETH.L,0)}<div style="text-align:center;font-size:12px;color:var(--mute)">нижняя челюсть</div><div class="mute" style="font-size:12px;margin-top:8px">Жёлтая рамка — этот зуб обычно режется в текущем возрасте.</div></div>`;
+  const list=TEETH.U.concat(TEETH.L).filter(x=>dn[x[0]]).sort((a,b)=>dn[a[0]].t-dn[b[0]].t);
+  if(list.length)h+=`<div class="card"><h2>Прорезались</h2>${list.map(x=>`<div class="ev"><span class="t" style="min-width:90px">${dayLabel(dn[x[0]].t).trim()}</span><span style="flex:1">${toothName(x[0])} · ${Math.floor((dn[x[0]].t-S.birth)/(30.4*864e5))} мес</span></div>`).join('')}</div>`;
+  h+=`<div class="card"><h2>Сроки (ориентир)</h2><table><tr><th>Зуб</th><th>Верх</th><th>Низ</th></tr>${[['Центральные резцы',0],['Боковые резцы',1],['Первые моляры',3],['Клыки',2],['Вторые моляры',4]].map(([n,i])=>`<tr><td>${n}</td><td>${TEETH.U[4-i][2].join('–')} мес</td><td>${TEETH.L[4-i][2].join('–')} мес</td></tr>`).join('')}</table><div class="mute" style="font-size:13px;margin-top:8px">Разброс большой: первый зуб в 4 месяца и в 12 месяцев — оба варианта нормы. Если к 15–18 месяцам нет ни одного зуба, покажите малыша педиатру.</div></div>`;
+  h+=`<div class="card"><h2>Когда режутся</h2><ul style="margin:0;padding-left:20px"><li>Слюнотечение, малыш грызёт пальцы и игрушки, десна припухла, сон беспокойнее.</li><li>Помогают прохладный (не замороженный) прорезыватель, массаж десны чистым пальцем.</li><li>Обезболивающее (парацетамол, ибупрофен) или гель — только по совету педиатра, по весу.</li><li>Температура выше 38 °C, понос, отказ от еды — обычно не от зубов. Ищите другую причину с врачом.</li><li>Чистить с первого зуба: мягкая щётка, паста с фтором размером с рисовое зерно, 2 раза в день.</li></ul></div>`;
+  return h}
+
+/* ---------- развитие по месяцам ---------- */
+const DEV=[[0,'0–1 месяц',['Фокусирует взгляд на лице на 20–30 см','Вздрагивает от громкого звука','Поднимает голову на секунду, лёжа на животе'],['Выкладывайте на животик на 1–3 минуты несколько раз в день, когда малыш не спит','Разговаривайте лицом к лицу, медленно и нараспев','Показывайте контрастные чёрно-белые картинки','Носите на руках, качайте, пойте']],
+  [1,'1–2 месяца',['Улыбается в ответ (обычно к 6–8 неделям)','Следит взглядом за лицом и игрушкой','Держит голову лёжа на животе несколько секунд'],['Повторяйте за малышом звуки — это первый «разговор»','Медленно водите погремушкой перед глазами','Выкладывание на живот дольше, можно на свою грудь']],
+  [2,'2–3 месяца',['Гулит, «агукает»','Держит голову на животе, опираясь на предплечья','Тянет руки в рот, разглядывает их'],['Подвесьте игрушки, по которым можно бить рукой','Давайте погремушки разной формы в руку','Массаж и гимнастика: развести и свести ручки, «велосипед»']],
+  [3,'3–4 месяца',['Уверенно держит голову','Смеётся вслух','Хватает игрушку, тянет в рот','Переворачивается со спины на бок'],['Кладите игрушку чуть в стороне, чтобы тянулся','Игра в «ку-ку»','Зеркало: малыш рассматривает себя']],
+  [5,'5–6 месяцев',['Переворачивается в обе стороны','Сидит с поддержкой','Перекладывает игрушку из руки в руку','Лепечет слогами «ба», «ма»'],['Игрушки для перекладывания и стучания','Называйте предметы, которые малыш берёт','Время на полу: на животе тянется вперёд']],
+  [7,'7–9 месяцев',['Сидит сам','Ползает (по-разному, иногда на попе)','Ищет спрятанную игрушку','Пугается чужих — это норма'],['Пирамидка, стаканчики-вкладыши','Прячьте игрушку под платок','Безопасный пол для ползания, ворота на лестницу']],
+  [10,'10–12 месяцев',['Встаёт у опоры, ходит вдоль мебели','Берёт мелкое двумя пальцами','Машет «пока», показывает пальцем','Первые слова «мама», «дай»'],['Каталки и толкалки','Книжки с картинками, называйте и показывайте','Простые просьбы: «дай мячик»']],
+  [13,'1–1,5 года',['Ходит сам','Понимает простые просьбы','Говорит несколько слов','Пьёт из чашки, пробует есть ложкой'],['Мяч: катать, бросать','Кубики: строить башню из 2–3','Рисование толстыми мелками']],
+  [19,'1,5–2 года',['Бегает, поднимается по лестнице за руку','Знает 20–50 слов, начинает фразы из 2 слов','Показывает части тела','Играет «понарошку»: кормит куклу'],['Сортеры и пазлы на 2–4 детали','Песни с движениями','Помощь по дому: положить, принести']],
+  [25,'2–3 года',['Говорит фразами, задаёт вопросы','Прыгает на двух ногах','Различает цвета и формы','Играет рядом с другими детьми'],['Лепка, вода, песок','Ролевые игры: магазин, доктор','Самообслуживание: одеться, помыть руки']]];
+function rDev(){const mo=(Date.now()-S.birth)/(30.4*864e5);let cur=0;DEV.forEach((d,i)=>{if(mo>=d[0])cur=i});
+  let h=`<div class="card"><h2>🧸 Развитие</h2><div class="mute" style="font-size:13px">Возраст: ${mo<1?Math.floor(mo*30.4)+' дн.':Math.floor(mo)+' мес.'} Навыки — средние сроки, разброс 1–2 месяца нормален. Недоношенным считают возраст от предполагаемой даты родов.</div></div>`;
+  DEV.forEach(([m0,lbl,sk,pl],i)=>{const on=i===cur;h+=`<div class="card"${on?' style="border-left:6px solid var(--ok)"':''}><details${on?' open':''}><summary>${lbl}${on?' · сейчас':''}</summary><div style="margin-top:6px"><b>Что обычно умеет</b><ul>${sk.map(x=>`<li>${x}</li>`).join('')}</ul><b>Игры и занятия</b><ul>${pl.map(x=>`<li>${x}</li>`).join('')}</ul></div></details></div>`});
+  h+=`<div class="card"><div class="note">Скажите педиатру, если: к 2–3 месяцам не улыбается и не следит глазами, к 4 месяцам не держит голову, к 9 месяцам не сидит, к году не лепечет и не показывает жестами, в любом возрасте теряет уже освоенные навыки.</div><div class="mute" style="font-size:13px">Записывайте первые навыки во вкладке «Достижения».</div></div>`;
   return h}
 
 /* прививки: Постановление Правительства РК от 24.09.2020 № 612 (ред. от 20.02.2024 № 102) */
@@ -620,7 +675,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
-const APP_VER='2.2 (14.12.2026)';
+const APP_VER='2.3 (14.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
