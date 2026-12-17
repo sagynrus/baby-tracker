@@ -166,6 +166,16 @@ summary::after{color:var(--main)}
 .wx .mute{color:inherit;opacity:.7}.wx .sec{color:#24305a}
 .trtoast{position:fixed;left:12px;right:12px;top:12px;z-index:99;background:#3b2a20;color:#fff;padding:14px 16px;border-radius:16px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 .nowc h2{margin-bottom:6px}.nr{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--line);cursor:pointer}.nr:first-of-type{border-top:0}.nr i{flex:0 0 10px;height:10px;border-radius:50%}.nr .ni{font-size:20px;flex:0 0 auto}.nr div{flex:1;min-width:0}.nr b{display:block;font-size:15px}.nr small{display:block;color:var(--mute);font-size:13px;line-height:1.3}.nr .na{color:var(--mute);font-size:20px}.nr.lv2 b{color:var(--warn)}.nr.lv2{background:linear-gradient(90deg,rgba(229,72,77,.08),transparent);margin:0 -8px;padding-left:8px;padding-right:8px;border-radius:10px}
+.nowc{padding:14px}.nhead{font-weight:800;font-size:15px;margin-bottom:10px}
+.hero{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:6px}
+.hs{display:flex;flex-direction:column;align-items:center;gap:2px;border-radius:18px;padding:10px 4px;border:0;background:rgba(58,166,118,.12);color:var(--ink);font-family:inherit}
+.hs span{font-size:24px}.hs small{font-size:12px;color:var(--mute);font-weight:600}.hs b{font-size:17px;font-weight:800;white-space:nowrap}
+.hs.lv1{background:rgba(217,146,39,.16)}.hs.lv1 b{color:var(--dia)}.hs.lv2{background:rgba(229,72,77,.14);box-shadow:inset 0 0 0 2px rgba(229,72,77,.5)}.hs.lv2 b{color:var(--warn)}
+.nr{padding:10px 0}.nr div{cursor:pointer}.nbtn{flex:0 0 auto;border:0;border-radius:12px;padding:8px 12px;font-weight:700;font-size:14px;background:var(--main);color:#fff;font-family:inherit}.nr.lv1 .nbtn{background:var(--t-dia);color:var(--ink)}.nr .na{display:none}
+.nchips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}.nchips button{border:0;border-radius:999px;padding:6px 10px;font-size:13px;background:var(--t-ok);color:var(--ink);font-family:inherit}
+.mb small.ago{display:block;font-size:11px;font-weight:600;color:var(--mute);margin-top:2px}.mb small.ago.on{color:var(--ok)}.mb.on small.ago{color:rgba(255,255,255,.85)}
+.subh{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 8px;scroll-margin-top:12px}.subh b{font-size:18px}.subh button{border:0;background:var(--t-gray);border-radius:50%;width:34px;height:34px;font-size:16px;color:var(--ink)}
+.burpb{border:2px solid rgba(47,143,216,.35)}.burpb b{font-size:17px}
 </style>
 </head>
 <body>
@@ -215,7 +225,7 @@ const wetTarget=d=>Math.max(1,Math.min(d,6));
 
 /* ---------- события ---------- */
 function when(){if(timeOther&&timeVal){const t=new Date(timeVal).getTime();if(!isNaN(t))return Math.min(t,Date.now())}return Date.now()}
-function add(type,data,t,id){if(id)S.ev=S.ev.filter(e=>e.id!==id);S.ev.push(Object.assign({id:id||uid(),t:t==null?when():t,type,u:Date.now(),dirty:1},data));timeOther=false;timeEnd='';save();render()}
+function add(type,data,t,id){if(id)S.ev=S.ev.filter(e=>e.id!==id);const ne=Object.assign({id:id||uid(),t:t==null?when():t,type,u:Date.now(),dirty:1},data);S.ev.push(ne);burpHook(ne);timeOther=false;timeEnd='';save();render()}
 function del(id){if(confirm('Удалить запись?')){const e=S.ev.find(x=>x.id===id);if(e){e.d=1;e.u=Date.now();e.dirty=1}save();render()}}
 function touchRun(){S.ru=Date.now();S.rd=1}
 function endT(st){if(!(timeOther&&timeEnd))return 0;const e=new Date(timeEnd).getTime();if(isNaN(e)||e<=st||e>Date.now()+6e4){alert('Конец должен быть позже начала и не в будущем');return -1}return e}
@@ -240,7 +250,7 @@ function addWeight(){const g=Math.round(+$('#wg').value);if(!g||g<1500||g>9000){
 /* ---------- статистика ---------- */
 function feedStarts(ev){const f=ev.filter(e=>e.type=='breast'||e.type=='formula'||e.type=='pumped').sort((a,b)=>a.t-b.t);const out=[];let last=-1e15;f.forEach(e=>{if(e.t-last>40*60000)out.push(e.t);last=e.t});return out}
 function stats(from,to){const ev=EV().filter(e=>e.t>=from&&e.t<to);let ml=0,pm=0,bm=0,wet=0,st=0,sl=0,ph=0,cry=0;ev.forEach(e=>{if(e.type=='cry')cry++;if(e.type=='photo')ph+=e.sec;if(e.type=='formula')ml+=e.ml;if(e.type=='pumped')pm+=e.ml;if(e.type=='breast')bm+=e.sec/60;if(e.type=='diaper'){if(e.wet)wet++;if(e.stool)st++}if(e.type=='sleep')sl+=e.sec*1000});return{feeds:feedStarts(ev).length,cry,ml,pm,ph,bm:Math.round(bm),wet,stool:st,sleep:sl}}
-function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'mw':return'⚖️ Вес мамы '+e.kg+' кг';case'ms':return'😴 Сон мамы '+dur(e.sec*1000);case'walk':return'🚶 Прогулка '+dur(e.sec*1000);case'bath':return'🛁 Купание'+(e.sec?' '+dur(e.sec*1000):'')+(e.note?' · '+esc(e.note):'');case'vax':return'💉 Прививка: '+vaxName(e.vk);case'ht':return'📏 Рост '+e.cm+' см';case'hc':return'⭕ Окружность головы '+e.cm+' см';case'ach':return'⭐ '+(e.txt||'');case'food':return'🥣 Прикорм: '+(e.txt||'')+(FR[e.why]?' · '+FR[e.why]:'');case'tooth':return'🦷 Зуб: '+toothName(e.vk);case'med':return'💊 '+(MED[e.med]||MED.oth).t+(e.note?', '+e.note:'');case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
+function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'mw':return'⚖️ Вес мамы '+e.kg+' кг';case'ms':return'😴 Сон мамы '+dur(e.sec*1000);case'burp':return'🫧 Отрыжка';case'walk':return'🚶 Прогулка '+dur(e.sec*1000);case'bath':return'🛁 Купание'+(e.sec?' '+dur(e.sec*1000):'')+(e.note?' · '+esc(e.note):'');case'vax':return'💉 Прививка: '+vaxName(e.vk);case'ht':return'📏 Рост '+e.cm+' см';case'hc':return'⭕ Окружность головы '+e.cm+' см';case'ach':return'⭐ '+(e.txt||'');case'food':return'🥣 Прикорм: '+(e.txt||'')+(FR[e.why]?' · '+FR[e.why]:'');case'tooth':return'🦷 Зуб: '+toothName(e.vk);case'med':return'💊 '+(MED[e.med]||MED.oth).t+(e.note?', '+e.note:'');case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
 
 /* ---------- отрисовка ---------- */
 function render(){
@@ -250,7 +260,7 @@ function render(){
   const v=$('#view');
   document.documentElement.className=S.theme==='dark'?'dark':S.theme==='light'?'light':'';
   v.innerHTML=({track:rTrack,hist:rHist,stock:rStock,jaun:rJaun,weight:rWeight,guide:()=>GUIDE,more:rMore})[tab]();
-  updateLive();schedRem();schedMed();schedTR();syncOngoing();
+  updateLive();schedRem();schedMed();schedTR();schedBurp();syncOngoing();
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();scrollTo(0,0)});
 
@@ -260,7 +270,7 @@ function rTrack(){
   const now=Date.now(),d=dol(),[a,b]=volRange(d),wt=wetTarget(d);
   const st=stats(now-864e5,now+1);
   const wetOk=st.wet>=wt;
-  let h=rNow(now,d)+`<div class="card"><h2>Последнее кормление</h2><div class="big" id="since">—</div><div class="mute" id="next"></div><div style="margin-top:8px;font-size:14px">Сутки жизни: <b>${d}</b>. Ориентир за одно кормление: <b>${a}–${b} мл</b> (грудь + докорм вместе)</div></div>`;
+  let h=rNow(now,d);
   const stk=ST().map(i=>({i,exp:stockLimit(i)})).sort((a,b)=>a.exp-b.exp);
   if(stk.length){const f=stk[0],rem=f.exp-now,bad=stk.filter(x=>x.exp<=now).length;
     h+=`<div class="card" onclick="tab='stock';render()" style="cursor:pointer;border-left:6px solid ${bad?'var(--warn)':rem<H?'var(--dia)':'var(--ok)'}"><b>🥛 В запасах: ${stk.length}</b>${bad?` <span class="warn">· испортилось: ${bad}, вылейте</span>`:''}<div class="mute" style="font-size:14px">Ближайшее: ${f.i.kind==='milk'?'молоко':'смесь'} ${f.i.ml} мл, ${rem<=0?'срок вышел':'ещё '+left(rem)}</div></div>`}
@@ -269,6 +279,7 @@ function rTrack(){
   if(S.run.sleep)h+=`<div class="banner b-sleep"><div>😴 Малыш спит<br><b id="rs" data-s="${S.run.sleep}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="toggleSleep()">Проснулся</button><button class="sec" onclick="stopAgo('sleep')">Закончили раньше</button></div></div>`;
   if(S.run.walk)h+=`<div class="banner b-milk"><div>🚶 Прогулка<br><b id="rw" data-s="${S.run.walk}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="stopRun('walk')">Вернулись</button><button class="sec" onclick="stopAgo('walk')">Закончили раньше</button><button class="sec" onclick="cancelRun('walk')">Отмена</button></div></div>`;
   if(S.run.msleep)h+=`<div class="banner b-sleep"><div>😴 Мама спит<br><b id="rm" data-s="${S.run.msleep}">0:00</b></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="stopRun('msleep')">Проснулась</button><button class="sec" onclick="stopAgo('msleep')">Встала раньше</button><button class="sec" onclick="cancelRun('msleep')">Отмена</button></div></div>`;
+  h+=rBurp(now);
   h+=rMenu(now,d);
   h+=`<div class="card"><h2>За последние 24 часа</h2><div class="grid"><div><b>${st.feeds}</b><span>кормлений<br>(цель 8–12)</span></div><div><b>${st.ml}</b><span>мл смеси</span></div><div><b>${st.bm}</b><span>мин груди</span></div><div><b class="${wetOk?'ok':'warn'}">${st.wet}</b><span>мокрых<br>(нужно ≥ ${wt})</span></div><div><b>${st.stool}</b><span>стул</span></div><div><b>${dur(st.sleep).replace(' мин','м').replace(' ч ','ч ')}</b><span>сон</span></div></div>${st.pm?`<div class="mute" style="font-size:13px;margin-top:8px">Сцеженного молока из бутылочки: ${st.pm} мл</div>`:''}${wetOk?'':`<div class="note">Мокрых подгузников пока меньше ориентира (${wt} в сутки на ${d}-е сутки). Следите за кормлениями; если так весь день — позвоните педиатру.</div>`}</div>`;
   const last=EV().slice().sort((x,y)=>y.t-x.t).slice(0,5);
@@ -370,7 +381,14 @@ function takeStock(kind,ml){const l=stockFor(kind);const id=stockPick==null?(l[0
 
 /* ---------- меню действий ---------- */
 let sub=null,fsub=null;
-function setSub(k){sub=sub===k?null:k;if(sub!=='feed')fsub=null;render()}
+function setSub(k){sub=sub===k?null:k;if(sub!=='feed')fsub=null;render();if(sub)subScroll()}
+function tileAgo(k,now){const ev=EV(),L=f=>ev.filter(f).reduce((m,e)=>Math.max(m,e.t+(e.sec&&k!=='feed'?e.sec*1000:0)),0);let t=0,run='';
+  if(k==='feed'){if(S.run.breast)run='сейчас';else{const f=feedStarts(ev);t=f[f.length-1]||0}}
+  else if(k==='sleep'){if(S.run.sleep)run='спит';else t=L(e=>e.type==='sleep')}
+  else if(k==='dia')t=L(e=>e.type==='diaper');else if(k==='walk'){if(S.run.walk)run='гуляем';else t=L(e=>e.type==='walk')}
+  else if(k==='bath')t=L(e=>e.type==='bath');else if(k==='med')t=L(e=>e.type==='med');else if(k==='cry')t=L(e=>e.type==='cry');
+  else if(k==='mom'){if(S.run.msleep)run='спит'}else if(k==='lamp'&&S.run.photo)run='горит';
+  return run?`<small class="ago on">${run}</small>`:t?`<small class="ago">${now-t<60000?'только что':shortAgo(now-t)+' назад'}</small>`:''}
 function setBc(k){S.bc=k;stockPick=null;save(true);render()}
 function setF(k){fsub=fsub===k?null:k;stockPick=null;render()}
 function rMenu(now,d){
@@ -378,15 +396,16 @@ function rMenu(now,d){
   const items=tilesOn().map(k=>TILE[k]?[k,...TILE[k]]:null).filter(Boolean);
   if(lamp&&!items.some(x=>x[0]==='lamp'))items.push(['lamp','💡','Лампа']);
   if(S.run.breast&&sub==null){sub='feed';fsub='breast'}
-  let h=`<div class="menu">${items.map(([k,e,t])=>k.startsWith('m:')?`<button class="mb" data-k="${k.slice(2)}" onclick="goMore('${k.slice(2)}')"><span>${e}</span>${t}</button>`:`<button class="mb${sub===k?' on':''}" data-k="${k}" onclick="setSub('${k}')"><span>${e}</span>${t}</button>`).join('')}<button class="mb mbedit" onclick="goMore('tiles')"><span>✏️</span>Кнопки</button></div>`;
+  let h=`<div class="menu">${items.map(([k,e,t])=>k.startsWith('m:')?`<button class="mb" data-k="${k.slice(2)}" onclick="goMore('${k.slice(2)}')"><span>${e}</span>${t}</button>`:`<button class="mb${sub===k?' on':''}" data-k="${k}" onclick="setSub('${k}')"><span>${e}</span>${t}${tileAgo(k,now)}</button>`).join('')}<button class="mb mbedit" onclick="goMore('tiles')"><span>✏️</span>Кнопки</button></div>`;
+  if(sub&&TILE[sub])h+=`<div class="subh"><b>${TILE[sub][0]} ${TILE[sub][1]}</b><button onclick="setSub(sub)" aria-label="Закрыть">✕</button></div>`;
   if(sub==='feed'){
     h+=`<div class="card"><div class="row"><button class="seg${fsub==='breast'?' on':''}" onclick="setF('breast')">🤱 Грудь</button><button class="seg${fsub==='bottle'?' on mon':''}" onclick="setF('bottle')">🍼 Бутылочка</button></div>`;
     if(fsub==='breast')h+=timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div>`;
     else if(fsub==='bottle'){const pm=S.bc==='pumped',fn=pm?'addPumped':'addFormula';
       h+=`<div class="mute" style="font-size:13px;margin-top:10px">Что в бутылочке:</div><div class="row" style="margin-top:4px"><button class="seg${pm?'':' on mon'}" style="padding:10px 4px;font-size:15px" onclick="setBc('formula')">Смесь</button><button class="seg${pm?' on mon':''}" style="padding:10px 4px;font-size:15px" onclick="setBc('pumped')">Сцеженное молоко</button></div>`
         +timeBox()+pickBox(pm?'milk':'formula')+`<div class="row" style="margin-top:8px">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="${fn}(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="${fn}($('#fml').value)">Записать</button></div>`}
-    else h+=`<div class="mute" style="font-size:14px;margin-top:8px">Выберите, как кормили. Ориентир за одно кормление: ${volRange(d).join('–')} мл.</div>`;
-    h+=remCard()+tipBox('feed',now)+`</div>`}
+    else h+=`<div class="mute" style="font-size:14px;margin-top:8px">Выберите, как кормили. Сутки жизни: ${d}. Ориентир за одно кормление: ${volRange(d).join('–')} мл (грудь + докорм вместе).</div>`;
+    h+=remCard()+`<label style="margin:10px 0 0;display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" ${burpOn()?'checked':''} onchange="setBurpOn(this.checked)">🫧 Напоминать про отрыжку после кормления</label>`+tipBox('feed',now)+`</div>`}
   else if(sub==='dia')h+=`<div class="card">`+timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div>`+trCard('dia')+tipBox('dia',now)+`</div>`;
   else if(sub==='sleep')h+=`<div class="card">`+(S.run.sleep?`<div class="mute">Малыш спит, кнопка «Проснулся» в плашке выше.</div>`:timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`)+trCard('sleep')+tipBox('sleep',now)+`</div>`;
   else if(sub==='cry')h+=rCry(now,d);
@@ -442,10 +461,23 @@ function nowRows(now,d){const R=[],ev=EV(),days=(now-S.birth)/864e5,ago=t=>dur(n
   else{const ms=ev.filter(e=>e.type==='ms');if(ms.length){const s24=ms.filter(e=>e.t+e.sec*1000>now-864e5).reduce((m,e)=>m+Math.min(e.sec*1000,e.t+e.sec*1000-(now-864e5)),0);
     if(s24<4*H)R.push({lv:1,ic:'🤱',k:'mom',t:'Мама спала за сутки '+dur(s24),x:'Мало. Поспите, пока спит малыш'})}}
   return R}
-function rNow(now,d){const R=nowRows(now,d).map((r,i)=>({...r,i})).sort((a,b)=>b.lv-a.lv||a.i-b.i),mx=R.reduce((m,r)=>Math.max(m,r.lv),0);
-  const C=['var(--ok)','var(--dia)','var(--warn)'],H2=['✅ Всё в порядке','👀 Скоро пора','⚠️ Нужно сделать сейчас'];
-  return `<div class="card nowc" id="nowc" style="border-left:6px solid ${C[mx]}"><h2 style="color:${C[mx]}">${H2[mx]}</h2>${R.map(r=>`<div class="nr lv${r.lv}" onclick="openSub('${r.k}')"><i style="background:${C[r.lv]}"></i><span class="ni">${r.ic}</span><div><b>${r.t}</b>${r.x?`<small>${r.x}</small>`:''}</div><span class="na">›</span></div>`).join('')}</div>`}
-function openSub(k){tab='track';sub=k;fsub=null;render();const m=document.querySelector('.menu');if(m)setTimeout(()=>{const c=m.nextElementSibling||m;c.scrollIntoView({behavior:'smooth',block:'start'})},30)}
+function shortAgo(ms){const m=Math.max(0,Math.floor(ms/60000));if(m<1)return 'только что';if(m<60)return m+' мин';const h=Math.floor(m/60);if(h<24)return h+' ч'+(m%60?' '+(m%60)+' мин':'');return Math.floor(h/24)+' дн.'}
+const NACT={feed:['Покормить',"openSub('feed')"],sleep:['😴 Уснул',"toggleSleep()"],dia:['Сменили',"openSub('dia')"],med:['💊 Дали',"addMed(S.mrem.k)"],bath:['🛁 Искупали',"addBath(0)"],walk:['Гулять',"openSub('walk')"],mom:['Лечь',"startRun('msleep')"],lamp:['Открыть',"openSub('lamp')"]};
+function rNow(now,d){const R=nowRows(now,d).map((r,i)=>({...r,i})),C=['var(--ok)','var(--dia)','var(--warn)'],ev=EV();
+  const hero=['🍼','😴','🧷'].map(ic=>R.find(r=>r.ic===ic)).filter(Boolean),rest=R.filter(r=>!hero.includes(r));
+  const fs=feedStarts(ev),sl=sleepsSorted(),lsl=sl[sl.length-1],ld=ev.filter(e=>e.type==='diaper').reduce((m,e)=>Math.max(m,e.t),0);
+  const hs={'🍼':[S.run.breast?S.run.breast.start:fs[fs.length-1],S.run.breast?'Кормится':'С кормления'],'😴':[S.run.sleep||(lsl?lsl.t+lsl.sec*1000:0),S.run.sleep?'Спит':'Не спит'],'🧷':[ld,'Подгузник']};
+  const bad=R.filter(r=>r.lv).length,mx=R.reduce((m,r)=>Math.max(m,r.lv),0);
+  let h=`<div class="card nowc" id="nowc"><div class="nhead" style="color:${C[mx]}">${mx===2?'⚠️':mx?'👀':'✅'} ${mx?(bad===1?'1 дело':bad<5?bad+' дела':bad+' дел')+(mx===2?' сейчас':' скоро'):'Всё в порядке'}</div><div class="hero">`;
+  h+=hero.map(r=>{const [st,lab]=hs[r.ic];return `<button class="hs lv${r.lv}" onclick="openSub('${r.k}')"><span>${r.ic}</span><small>${lab}</small><b ${st?`data-s="${st}"`:''}>${st?shortAgo(now-st):'—'}</b></button>`}).join('')+`</div>`;
+  const att=R.filter(r=>r.lv).sort((a,b)=>b.lv-a.lv||a.i-b.i);
+  h+=att.map(r=>{const a=NACT[r.k]&&!(r.k==='sleep'&&S.run.sleep)&&!(r.k==='med'&&!S.mrem)?NACT[r.k].slice():['›',`openSub('${r.k}')`];if(r.ic==='💧'||r.ic==='💩')a[0]='Открыть';
+    return `<div class="nr lv${r.lv}"><i style="background:${C[r.lv]}"></i><span class="ni">${r.ic}</span><div onclick="openSub('${r.k}')"><b>${r.t}</b>${r.x?`<small>${r.x}</small>`:''}</div><button class="nbtn" onclick="${a[1]}">${a[0]}</button></div>`}).join('');
+  const ok=rest.filter(r=>!r.lv);
+  if(ok.length)h+=`<div class="nchips">${ok.map(r=>`<button onclick="openSub('${r.k}')">${r.ic} ${r.t}</button>`).join('')}</div>`;
+  return h+`</div>`}
+function openSub(k){tab='track';sub=k;fsub=null;render();subScroll()}
+function subScroll(){setTimeout(()=>{const x=document.querySelector('.subh');if(x)x.scrollIntoView({behavior:'smooth',block:'start'})},30)}
 let nowTick=0;
 
 /* ---------- окно бодрствования ---------- */
@@ -704,6 +736,20 @@ function rMed(now){
 
 
 
+
+/* ---------- отрыжка после кормления ---------- */
+const BURP_MIN=10;
+function burpOn(){return S.burpOn!==false}
+function burpHook(e){if(!burpOn()||!['breast','formula','pumped'].includes(e.type))return;const end=e.t+(e.sec||0)*1000;if(Date.now()-end>20*60000||end>Date.now()+6e4)return;S.burp={t:Math.min(end,Date.now())};burpKey='x';try{navigator.vibrate&&navigator.vibrate(150)}catch(x){}}
+function burpDone(ok){if(ok)S.ev.push({id:uid(),t:Date.now(),type:'burp',u:Date.now(),dirty:1});S.burp=null;burpKey='x';save();render()}
+function rBurp(now){const b=S.burp;if(!b)return '';if(now-b.t>40*60000){S.burp=null;return ''}
+  const left=Math.ceil((b.t+BURP_MIN*60000-now)/60000);
+  return `<div class="banner b-milk burpb"><div>🫧 <b>Отрыжка</b><br><span style="font-size:14px">Подержите малыша столбиком, животиком к себе, ${left>0?'ещё ~'+left+' мин':'можно укладывать'}. Похлопывать не обязательно.</span></div><div class="row" style="flex:0 0 auto"><button class="act b-stop" onclick="burpDone(true)">Отрыгнул ✓</button><button class="sec" onclick="burpDone(false)">Не было</button></div></div>`}
+let burpKey='';
+function schedBurp(){if(typeof Android==='undefined'||!Android.remind2)return;const b=S.burp,t=b&&burpOn()?b.t+BURP_MIN*60000:0,k=t&&t>Date.now()?String(t):'';if(k===burpKey)return;burpKey=k;
+  try{if(k)Android.remind2(17,t,'🫧 Малыш отрыгнул?','Если нет — подержите столбиком ещё 5 минут, потом можно укладывать.');else Android.remindCancel2(17)}catch(e){}}
+function setBurpOn(v){S.burpOn=v;if(!v)S.burp=null;burpKey='x';save(true);render()}
+
 /* ---------- кнопки трекера ---------- */
 const TILE={feed:['🍼','Кормление'],dia:['🧷','Подгузник'],sleep:['😴','Сон'],walk:['🚶','Прогулка'],bath:['🛁','Купание'],cry:['😭','Плач'],med:['💊','Лекарства'],mom:['🤱','Мама'],lamp:['💡','Лампа']};
 const TILE_DEF=['feed','dia','sleep','walk','bath','cry','med','mom'];
@@ -733,7 +779,7 @@ function addBath(m){const n=(($('#bnote')||{}).value||'').trim(),d={};if(m)d.sec
 function ageTxt(days){return days<30?Math.floor(days)+' дн.':Math.floor(days/30.4)+' мес.'}
 function tipList(k,days,now){const T=[];
   if(k==='feed'){T.push('Кормите по требованию: в первые месяцы 8–12 раз в сутки, ночные кормления нужны.');
-    T.push('Признаки голода: ищет грудь, чмокает, тянет кулачок в рот. Плач — уже поздний признак.');
+    T.push('После кормления подержите малыша столбиком 10–15 минут: выйдет воздух, меньше срыгиваний и колик. На смеси воздуха обычно больше.');T.push('Признаки голода: ищет грудь, чмокает, тянет кулачок в рот. Плач — уже поздний признак.');
     if(days<14)T.push('В первые 2 недели не давайте спать без еды дольше 3–4 часов: будите на кормление.');
     T.push('Хватает молока, если мокрых подгузников 6 и больше в сутки и вес растёт: 150–200 г в неделю до 4 месяцев.');
     if(days>=180)T.push('С 6 месяцев можно вводить прикорм, грудь или смесь остаются основой до года.')}
@@ -930,6 +976,7 @@ function updateLive(){
     else{el.textContent='нет записей';$('#next').textContent=''}}
   const clock=(id)=>{const x=$(id);if(x){const s=Math.floor((Date.now()-(+x.dataset.s))/1000);x.textContent=s>=3600?Math.floor(s/3600)+':'+pad(Math.floor(s%3600/60))+':'+pad(s%60):Math.floor(s/60)+':'+pad(s%60)}};
   clock('#rb');clock('#rs');clock('#rp');clock('#rw');clock('#rm');
+  document.querySelectorAll('.hero b[data-s]').forEach(b=>{b.textContent=shortAgo(Date.now()-(+b.dataset.s))});
   if(++nowTick%30===0&&tab==='track'){const nc=$('#nowc');if(nc)nc.outerHTML=rNow(Date.now(),dol())}
   const hs=$('#hsync');if(hs)hs.textContent=!cloudOn()?'':syncing?'⟳ синхронизация…':S.sync.err?'⚠ нет связи (нажмите)':'☁ синхронизировано'+(S.sync.last?' '+hm(S.sync.last):'');
 }
@@ -1005,7 +1052,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
-const APP_VER='2.9 (17.12.2026)';
+const APP_VER='3.0 (17.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
