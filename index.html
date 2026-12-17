@@ -501,7 +501,7 @@ function outfit(T,o){const L=[];const add=(...k)=>k.forEach(x=>L.push(x));add('d
   else if(T>=5){add('bodyl','slip','fleece','demi','sockw','booties','capk','blanket')}
   else if(T>=0){add('bodyl','slip','fleece','demi','sockw','bootw','capk','scarf','mitt','blanket')}
   else if(T>=-15){add('bodyl','slip','fleece','winter','sockw','bootw','undercap','capw','scarf','mitt','blanket','cream')}
-  else return null;
+  else{add('bodyl','slip','fleece','winter','sockw','bootw','undercap','capw','scarf','mitt','blanket','cream')}
   if(o.rain&&T<26)L.push('rain');if(o.wind>=25&&T<10&&!L.includes('cream'))L.push('cream');if(o.uv>=3&&T>=14&&!L.includes('shade'))L.push('shade');return L}
 function rClothes(){const w=wxS(),age=(Date.now()-S.birth)/864e5;
   if(!w.lat&&!wxBusy&&!wxSet&&!wxErr)setTimeout(wxLocate,50);else if(w.lat&&(!w.d||Date.now()-w.at>30*60000)&&!wxBusy)setTimeout(()=>wxLoad(),50);
@@ -519,9 +519,9 @@ function rClothes(){const w=wxS(),age=(Date.now()-S.birth)/864e5;
   if(!cur){h+=`</div>`;return h}
   let T=cur.app+(w.off||0);if(w.act==='sling')T+=5;if(w.act==='active'&&age>=365)T+=7;if(age<90)T-=2;
   const rain=cur.pp>=50||[51,53,55,61,63,65,80,81,82,95,96,99].includes(cur.code),L=outfit(T,{rain,wind:cur.wind,uv:cur.uv});
-  if(!L)h+=`<div class="wxglass"><b>🥶 Слишком холодно для прогулки</b><div style="font-size:14px;margin-top:6px">Ощущается как ${Math.round(cur.app)}°. Ниже −15 °C с малышом лучше не гулять: проветрите комнату или постойте 10 минут на балконе, тепло одетыми.</div></div>`;
-  else h+=`<div class="wxgrid">${L.map(k=>`<div><span>${WI[k][0]}</span>${WI[k][1]}</div>`).join('')}</div>`;
-  if(L)h+=`<div class="wxglass"><b>Как вам этот образ?</b><div class="wxfb"><button onclick="wxFb(-2)"><i>🥶</i>Мало слоёв</button><button onclick="alert('Отлично! Запомнил.')"><i>😊</i>В самый раз</button><button onclick="wxFb(2)"><i>🥵</i>Слишком тепло</button></div><div class="mute" style="font-size:12px;margin-top:6px">После ответа советы подстроятся под вашего малыша.</div></div>`;
+  if(T<-15)h+=`<div class="wxglass"><b>🥶 Слишком холодно для прогулки</b><div style="font-size:14px;margin-top:6px">Ощущается как ${Math.round(cur.app)}°. Ниже −15 °C с малышом лучше не гулять: проветрите комнату или постойте 10 минут на балконе. Если всё же выходите, то ненадолго и вот так:</div></div>`;
+  h+=`<div class="wxgrid">${L.map(k=>`<div><span>${WI[k][0]}</span>${WI[k][1]}</div>`).join('')}</div>`;
+  h+=`<div class="wxglass"><b>Как вам этот образ?</b><div class="wxfb"><button onclick="wxFb(-2)"><i>🥶</i>Мало слоёв</button><button onclick="alert('Отлично! Запомнил.')"><i>😊</i>В самый раз</button><button onclick="wxFb(2)"><i>🥵</i>Слишком тепло</button></div><div class="mute" style="font-size:12px;margin-top:6px">После ответа советы подстроятся под вашего малыша.</div></div>`;
   const ss=d.daily.sunset[0]?new Date(d.daily.sunset[0]).getTime():0,walk=T>=26?'в тени, до 11 и после 17':T>=-5?'1–2 часа':T>=-10?'30–60 минут':'20–30 минут';
   h+=`<div class="wxglass"><b>Детали</b><div class="wxdet"><div>🌡 Ощущается<b>${Math.round(cur.app)}°</b></div><div>💨 Ветер<b>${Math.round(cur.wind)} км/ч</b></div><div>☔ Осадки<b>${cur.pp}%</b></div><div>🔆 УФ-индекс<b>${Math.round(cur.uv||0)}</b></div><div>🌇 Закат<b>${ss?hm(ss):'—'}</b></div><div>⏱ Гулять<b>${walk}</b></div></div>`;
   const tips=[];if(age<14&&T<-5)tips.push('В первые 2 недели в мороз начинайте с 10–15 минут.');if(cur.uv>=3&&age<183)tips.push('УФ высокий: малышу до 6 месяцев солнцезащитный крем не рекомендуют, держите в тени.');if(cur.wind>=25)tips.push('Сильный ветер: поднимите капюшон коляски, повернитесь спиной к ветру.');if(w.act==='sling')tips.push('В слинге малыша греет мама, поэтому одного слоя меньше. Сверху нужна слинго-куртка.');
@@ -858,7 +858,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
-const APP_VER='2.6 (17.12.2026)';
+const APP_VER='2.6.1 (17.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
