@@ -108,6 +108,8 @@ html.dark .banner button.sec{background:rgba(0,0,0,.2)}
 .mb{border-radius:20px;border:1px solid var(--line);box-shadow:var(--shadow);font-weight:700;padding:12px 4px 10px}
 .mb span{width:44px;height:44px;line-height:44px;border-radius:14px;margin:0 auto 6px;font-size:24px;background:var(--t-gray)}
 .mb[data-k=feed]{background:var(--t-breast)}.mb[data-k=dia]{background:var(--t-ok)}.mb[data-k=sleep]{background:var(--t-sleep)}.mb[data-k=cry]{background:var(--t-cry)}.mb[data-k=med]{background:var(--t-med)}.mb[data-k=mom]{background:var(--t-mom)}.mb[data-k=lamp]{background:var(--t-lamp)}
+.mb[data-k=walk]{background:var(--t-milk)}.mb[data-k=bath]{background:rgba(80,190,220,.2)}.mb[data-k=tiles],.mb.mbedit{background:var(--t-gray)}.mb.mbedit{opacity:.75}
+.tl{display:flex;align-items:center;gap:8px;padding:8px 0;border-bottom:1px solid var(--line)}.tl span{flex:1}.tl button{flex:0 0 auto;padding:6px 10px;min-height:0}
 .mb[data-k=noise]{background:var(--t-sleep)}.mb[data-k=clothes]{background:var(--t-milk)}.mb[data-k=vax]{background:var(--t-ok)}.mb[data-k=ach]{background:var(--t-lamp)}.mb[data-k=food]{background:var(--t-dia)}.mb[data-k=teeth]{background:var(--t-gray)}.mb[data-k=dev]{background:var(--t-breast)}.mb[data-k=report]{background:var(--t-milk)}.mb[data-k=theme]{background:var(--t-sleep)}
 .mb span{background:rgba(255,255,255,.75)}html.dark .mb span{background:rgba(0,0,0,.18)}
 .mb.on{background:var(--main)!important;color:#fff;border-color:var(--main)}
@@ -162,6 +164,7 @@ summary::after{color:var(--main)}
 .wxdet b{display:block;font-size:15px;margin-top:2px}
 .wx a{color:inherit}
 .wx .mute{color:inherit;opacity:.7}.wx .sec{color:#24305a}
+.trtoast{position:fixed;left:12px;right:12px;top:12px;z-index:99;background:#3b2a20;color:#fff;padding:14px 16px;border-radius:16px;font-weight:600;box-shadow:0 8px 24px rgba(0,0,0,.25)}
 </style>
 </head>
 <body>
@@ -236,7 +239,7 @@ function addWeight(){const g=Math.round(+$('#wg').value);if(!g||g<1500||g>9000){
 /* ---------- статистика ---------- */
 function feedStarts(ev){const f=ev.filter(e=>e.type=='breast'||e.type=='formula'||e.type=='pumped').sort((a,b)=>a.t-b.t);const out=[];let last=-1e15;f.forEach(e=>{if(e.t-last>40*60000)out.push(e.t);last=e.t});return out}
 function stats(from,to){const ev=EV().filter(e=>e.t>=from&&e.t<to);let ml=0,pm=0,bm=0,wet=0,st=0,sl=0,ph=0,cry=0;ev.forEach(e=>{if(e.type=='cry')cry++;if(e.type=='photo')ph+=e.sec;if(e.type=='formula')ml+=e.ml;if(e.type=='pumped')pm+=e.ml;if(e.type=='breast')bm+=e.sec/60;if(e.type=='diaper'){if(e.wet)wet++;if(e.stool)st++}if(e.type=='sleep')sl+=e.sec*1000});return{feeds:feedStarts(ev).length,cry,ml,pm,ph,bm:Math.round(bm),wet,stool:st,sleep:sl}}
-function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'mw':return'⚖️ Вес мамы '+e.kg+' кг';case'ms':return'😴 Сон мамы '+dur(e.sec*1000);case'walk':return'🚶 Прогулка '+dur(e.sec*1000);case'vax':return'💉 Прививка: '+vaxName(e.vk);case'ht':return'📏 Рост '+e.cm+' см';case'hc':return'⭕ Окружность головы '+e.cm+' см';case'ach':return'⭐ '+(e.txt||'');case'food':return'🥣 Прикорм: '+(e.txt||'')+(FR[e.why]?' · '+FR[e.why]:'');case'tooth':return'🦷 Зуб: '+toothName(e.vk);case'med':return'💊 '+(MED[e.med]||MED.oth).t+(e.note?', '+e.note:'');case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
+function evText(e){switch(e.type){case'breast':return'🤱 Грудь, '+(e.side=='L'?'левая':'правая')+', '+Math.max(1,Math.round(e.sec/60))+' мин';case'formula':return'🍼 Смесь '+e.ml+' мл';case'pumped':return'🥛 Сцеженное молоко '+e.ml+' мл';case'photo':return'💡 Фотолампа '+dur(e.sec*1000);case'jaun':return'🟡 '+(e.bv?'Билирубин '+e.bv+' мкмоль/л ('+(e.bv/17.1).toFixed(1)+' мг/дл)':'')+(e.z?(e.bv?', ':'')+'кожа: зона '+e.z:'')+' · '+Math.round((e.t-S.birth)/36e5)+' ч жизни';case'diaper':return'🧷 '+(e.wet&&e.stool?'Мокрый + стул':e.stool?'Стул':'Мокрый');case'sleep':return'😴 Сон '+dur(e.sec*1000);case'weight':return'⚖️ Вес '+e.g+' г';case'mw':return'⚖️ Вес мамы '+e.kg+' кг';case'ms':return'😴 Сон мамы '+dur(e.sec*1000);case'walk':return'🚶 Прогулка '+dur(e.sec*1000);case'bath':return'🛁 Купание'+(e.sec?' '+dur(e.sec*1000):'')+(e.note?' · '+esc(e.note):'');case'vax':return'💉 Прививка: '+vaxName(e.vk);case'ht':return'📏 Рост '+e.cm+' см';case'hc':return'⭕ Окружность головы '+e.cm+' см';case'ach':return'⭐ '+(e.txt||'');case'food':return'🥣 Прикорм: '+(e.txt||'')+(FR[e.why]?' · '+FR[e.why]:'');case'tooth':return'🦷 Зуб: '+toothName(e.vk);case'med':return'💊 '+(MED[e.med]||MED.oth).t+(e.note?', '+e.note:'');case'cry':return'😭 Плач: '+(CRY[e.why]||CRY.unk).t.toLowerCase()+(e.sec?', '+Math.max(1,Math.round(e.sec/60))+' мин':'')}return''}
 
 /* ---------- отрисовка ---------- */
 function render(){
@@ -246,7 +249,7 @@ function render(){
   const v=$('#view');
   document.documentElement.className=S.theme==='dark'?'dark':S.theme==='light'?'light':'';
   v.innerHTML=({track:rTrack,hist:rHist,stock:rStock,jaun:rJaun,weight:rWeight,guide:()=>GUIDE,more:rMore})[tab]();
-  updateLive();schedRem();schedMed();syncOngoing();
+  updateLive();schedRem();schedMed();schedTR();syncOngoing();
 }
 document.querySelectorAll('#nav button').forEach(b=>b.onclick=()=>{tab=b.dataset.t;render();scrollTo(0,0)});
 
@@ -372,10 +375,10 @@ function setBc(k){S.bc=k;stockPick=null;save(true);render()}
 function setF(k){fsub=fsub===k?null:k;stockPick=null;render()}
 function rMenu(now,d){
   const lamp=S.run.photo||EV().some(e=>e.type==='photo'&&e.t>now-7*864e5);
-  const items=[['feed','🍼','Кормление'],['dia','🧷','Подгузник'],['sleep','😴','Сон'],['walk','🚶','Прогулка'],['cry','😭','Плач'],['med','💊','Лекарства'],['mom','🤱','Мама']];
-  if(lamp)items.splice(6,0,['lamp','💡','Лампа']);
+  const items=tilesOn().map(k=>TILE[k]?[k,...TILE[k]]:null).filter(Boolean);
+  if(lamp&&!items.some(x=>x[0]==='lamp'))items.push(['lamp','💡','Лампа']);
   if(S.run.breast&&sub==null){sub='feed';fsub='breast'}
-  let h=`<div class="menu">${items.map(([k,e,t])=>`<button class="mb${sub===k?' on':''}" data-k="${k}" onclick="setSub('${k}')"><span>${e}</span>${t}</button>`).join('')}</div>`;
+  let h=`<div class="menu">${items.map(([k,e,t])=>k.startsWith('m:')?`<button class="mb" data-k="${k.slice(2)}" onclick="goMore('${k.slice(2)}')"><span>${e}</span>${t}</button>`:`<button class="mb${sub===k?' on':''}" data-k="${k}" onclick="setSub('${k}')"><span>${e}</span>${t}</button>`).join('')}<button class="mb mbedit" onclick="goMore('tiles')"><span>✏️</span>Кнопки</button></div>`;
   if(sub==='feed'){
     h+=`<div class="card"><div class="row"><button class="seg${fsub==='breast'?' on':''}" onclick="setF('breast')">🤱 Грудь</button><button class="seg${fsub==='bottle'?' on mon':''}" onclick="setF('bottle')">🍼 Бутылочка</button></div>`;
     if(fsub==='breast')h+=timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div>`;
@@ -383,12 +386,13 @@ function rMenu(now,d){
       h+=`<div class="mute" style="font-size:13px;margin-top:10px">Что в бутылочке:</div><div class="row" style="margin-top:4px"><button class="seg${pm?'':' on mon'}" style="padding:10px 4px;font-size:15px" onclick="setBc('formula')">Смесь</button><button class="seg${pm?' on mon':''}" style="padding:10px 4px;font-size:15px" onclick="setBc('pumped')">Сцеженное молоко</button></div>`
         +timeBox()+pickBox(pm?'milk':'formula')+`<div class="row" style="margin-top:8px">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="${fn}(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="${fn}($('#fml').value)">Записать</button></div>`}
     else h+=`<div class="mute" style="font-size:14px;margin-top:8px">Выберите, как кормили. Ориентир за одно кормление: ${volRange(d).join('–')} мл.</div>`;
-    h+=remCard()+`</div>`}
-  else if(sub==='dia')h+=`<div class="card">`+timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div></div>`;
-  else if(sub==='sleep')h+=`<div class="card">`+(S.run.sleep?`<div class="mute">Малыш спит, кнопка «Проснулся» в плашке выше.</div>`:timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`)+`</div>`;
+    h+=remCard()+tipBox('feed',now)+`</div>`}
+  else if(sub==='dia')h+=`<div class="card">`+timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div>`+trCard('dia')+tipBox('dia',now)+`</div>`;
+  else if(sub==='sleep')h+=`<div class="card">`+(S.run.sleep?`<div class="mute">Малыш спит, кнопка «Проснулся» в плашке выше.</div>`:timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-sleep" onclick="toggleSleep()">😴 Уснул</button></div>`)+trCard('sleep')+tipBox('sleep',now)+`</div>`;
   else if(sub==='cry')h+=rCry(now,d);
-  else if(sub==='lamp')h+=`<div class="card">`+(S.run.photo?`<div class="mute">Лампа включена, кнопка «Выключили» в плашке выше.</div>`:timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="startPhoto()">💡 Включили фотолампу</button></div>`)+`</div>`;
+  else if(sub==='lamp')h+=`<div class="card">`+(S.run.photo?`<div class="mute">Лампа включена, кнопка «Выключили» в плашке выше.</div>`:timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="startPhoto()">💡 Включили фотолампу</button></div>`)+trCard('lamp')+tipBox('lamp',now)+`</div>`;
   else if(sub==='walk')h+=rWalk(now);
+  else if(sub==='bath')h+=rBath(now);
   else if(sub==='med')h+=rMed(now);
   else if(sub==='mom')h+=rMom(now);
   return h}
@@ -424,12 +428,13 @@ function medRemCard(){const r=S.mrem||{on:false,h:8,k:'vitd'},nx=nextMed();
 
 /* ---------- раздел «Ещё» ---------- */
 let msub=null;
-function setM(k){msub=k;render();scrollTo(0,0)}
-const MORE=[['noise','🌧','Белый шум'],['clothes','🧥','Что надеть'],['vax','💉','Прививки'],['ach','⭐','Достижения'],['food','🥣','Прикорм'],['teeth','🦷','Зубы'],['dev','🧸','Развитие'],['report','📄','Отчёт врачу'],['theme','🌙','Тема']];
+function setM(k){if(k==null&&mFrom){tab=mFrom;mFrom='';msub=null;render();scrollTo(0,0);return}msub=k;render();scrollTo(0,0)}
+let mFrom='';function goMore(k){mFrom='track';tab='more';msub=k;render();scrollTo(0,0)}
+const MORE=[['noise','🌧','Белый шум'],['clothes','🧥','Что надеть'],['vax','💉','Прививки'],['ach','⭐','Достижения'],['food','🥣','Прикорм'],['teeth','🦷','Зубы'],['dev','🧸','Развитие'],['report','📄','Отчёт врачу'],['theme','🌙','Тема'],['tiles','✏️','Кнопки трекера']];
 function rMore(){
   if(!msub)return `<div class="card"><h2>Ещё</h2><div class="mgrid">${MORE.map(([k,e,t])=>`<button class="mb" data-k="${k}" onclick="setM('${k}')"><span>${e}</span>${t}</button>`).join('')}</div></div>`+(noise.on?`<div class="card"><b>🌧 Играет: ${NOISES[noise.k]}</b> <button class="sec" onclick="noiseStop()">Стоп</button></div>`:'');
-  const back=msub==='clothes'?'':`<button class="sec noprint" style="margin-bottom:12px" onclick="setM(null)">← Назад</button>`;
-  return back+({noise:rNoise,clothes:rClothes,vax:rVax,ach:rAch,food:rFood,teeth:rTeeth,dev:rDev,report:rReport,theme:rTheme})[msub]()}
+  const back=msub==='clothes'?'':`<button class="sec noprint" style="margin-bottom:12px" onclick="setM(null)">← ${mFrom?'К трекеру':'Назад'}</button>`;
+  return back+({noise:rNoise,clothes:rClothes,vax:rVax,ach:rAch,food:rFood,teeth:rTeeth,dev:rDev,report:rReport,theme:rTheme,tiles:rTiles})[msub]()}
 
 /* белый шум: синтез в браузере, без файлов */
 const NOISES={white:'Белый шум',pink:'Розовый шум (мягче)',brown:'Коричневый шум (гул)',shh:'Шшш (как мама)',heart:'Стук сердца',rain:'Дождь'};
@@ -648,6 +653,93 @@ function rMed(now){
   return h}
 
 
+
+/* ---------- кнопки трекера ---------- */
+const TILE={feed:['🍼','Кормление'],dia:['🧷','Подгузник'],sleep:['😴','Сон'],walk:['🚶','Прогулка'],bath:['🛁','Купание'],cry:['😭','Плач'],med:['💊','Лекарства'],mom:['🤱','Мама'],lamp:['💡','Лампа']};
+const TILE_DEF=['feed','dia','sleep','walk','bath','cry','med','mom'];
+MORE.forEach(([k,e,t])=>{if(k!=='tiles')TILE['m:'+k]=[e,t]});
+function tilesOn(){return Array.isArray(S.tiles)?S.tiles.filter(k=>TILE[k]):TILE_DEF.slice()}
+function tileSet(t){S.tiles=t;save(true);render()}
+function tileTog(k){const t=tilesOn();const i=t.indexOf(k);if(i>=0)t.splice(i,1);else t.push(k);tileSet(t)}
+function tileMv(k,d){const t=tilesOn(),i=t.indexOf(k),j=i+d;if(i<0||j<0||j>=t.length)return;[t[i],t[j]]=[t[j],t[i]];tileSet(t)}
+function rTiles(){const on=tilesOn(),off=Object.keys(TILE).filter(k=>!on.includes(k));
+  let h=`<div class="card"><h2>✏️ Кнопки трекера</h2><div class="mute" style="font-size:13px">Какие кнопки показывать на вкладке «Трекер» и в каком порядке. Можно добавить и разделы из «Ещё»: белый шум, что надеть, прикорм и другие.</div>`;
+  h+=`<div style="margin-top:10px"><b>На трекере</b></div>`+on.map((k,i)=>`<div class="tl"><span>${TILE[k][0]} ${TILE[k][1]}${k.startsWith('m:')?' <small class="mute">из «Ещё»</small>':''}</span><button class="sec" ${i?'':'disabled style="opacity:.3"'} onclick="tileMv('${k}',-1)">↑</button><button class="sec" ${i<on.length-1?'':'disabled style="opacity:.3"'} onclick="tileMv('${k}',1)">↓</button><button class="sec" onclick="tileTog('${k}')">Убрать</button></div>`).join('');
+  if(off.length)h+=`<div style="margin-top:14px"><b>Можно добавить</b></div>`+off.map(k=>`<div class="tl"><span>${TILE[k][0]} ${TILE[k][1]}${k.startsWith('m:')?' <small class="mute">из «Ещё»</small>':''}</span><button class="act b-milk" style="padding:6px 12px;min-height:0;flex:0 0 auto" onclick="tileTog('${k}')">＋ Добавить</button></div>`).join('');
+  h+=`<button class="sec" style="width:100%;margin-top:12px" onclick="tileSet(TILE_DEF.slice())">Вернуть как было</button><div class="mute" style="font-size:12px;margin-top:8px">Лампа появляется сама, пока идёт фототерапия. Настройка своя на каждом телефоне.</div></div>`;
+  return h}
+
+/* ---------- купание ---------- */
+function rBath(now){const days=(now-S.birth)/864e5,bs=EV().filter(e=>e.type==='bath').sort((a,b)=>b.t-a.t),l=bs[0];
+  let h=`<div class="card"><h2>🛁 Купание</h2>`;
+  h+=l?`<div><b>Последнее: ${dur(now-l.t)} назад</b> <span class="mute">(${dayLabel(l.t).trim()} ${hm(l.t)})</span></div>`:`<div class="mute">Купаний ещё не было.</div>`;
+  h+=timeBox()+`<div class="mute" style="font-size:13px;margin-top:8px">Сколько длилось:</div><div class="row" style="margin-top:4px">${[5,10,15,20].map(m=>`<button class="chip" onclick="addBath(${m})">${m} мин</button>`).join('')}</div><input id="bnote" style="margin-top:8px" placeholder="заметка: с травами, с мылом…"><div class="row" style="margin-top:8px"><button class="act b-milk" onclick="addBath(0)">🛁 Искупали</button></div>`;
+  h+=trCard('bath')+tipBox('bath',now);
+  if(bs.length)h+=`<div style="margin-top:10px">${bs.slice(0,5).map(e=>evRow(e)).join('')}</div>`;
+  return h+`</div>`}
+function addBath(m){const n=(($('#bnote')||{}).value||'').trim(),d={};if(m)d.sec=m*60;if(n)d.note=n.slice(0,60);add('bath',d)}
+
+/* ---------- советы по возрасту ---------- */
+function ageTxt(days){return days<30?Math.floor(days)+' дн.':Math.floor(days/30.4)+' мес.'}
+function tipList(k,days,now){const T=[];
+  if(k==='feed'){T.push('Кормите по требованию: в первые месяцы 8–12 раз в сутки, ночные кормления нужны.');
+    T.push('Признаки голода: ищет грудь, чмокает, тянет кулачок в рот. Плач — уже поздний признак.');
+    if(days<14)T.push('В первые 2 недели не давайте спать без еды дольше 3–4 часов: будите на кормление.');
+    T.push('Хватает молока, если мокрых подгузников 6 и больше в сутки и вес растёт: 150–200 г в неделю до 4 месяцев.');
+    if(days>=180)T.push('С 6 месяцев можно вводить прикорм, грудь или смесь остаются основой до года.')}
+  if(k==='dia'){const dd=Math.floor(days)+1;
+    if(dd<=5)T.push(`Норма на ${dd}-й день: мокрых не меньше ${dd}, к 6-му дню — от 6 в сутки.`);else T.push('Норма: от 6 мокрых подгузников в сутки, моча светлая.');
+    if(dd<=3)T.push('Первые 2–3 дня стул тёмный и вязкий (меконий), потом становится зелёным, затем жёлтым.');
+    else if(days<42)T.push('До 6 недель у малыша на груди стул 3–4 раза в сутки и чаще, жёлтый, кашицей. На смеси — 1–4 раза, плотнее.');
+    else T.push('После 6 недель стул может быть и раз в несколько дней, если малыш спокоен и стул мягкий.');
+    T.push('Меняйте подгузник каждые 3–4 часа и сразу после стула. Кожу — подсушить, при покраснении — крем под подгузник.');
+    T.push('К врачу: мало мокрых, тёмная моча, белый или с кровью стул, жидкий стул много раз.')}
+  if(k==='sleep'){const [a,b]=wakeNorm(days);
+    T.push(days<91?'Сон в сутки: 14–17 часов.':days<365?'Сон в сутки: 12–15 часов.':'Сон в сутки: 11–14 часов.');
+    T.push(`Окно бодрствования для ${ageTxt(days)}: ${a}–${b} мин. Дольше — малыш перевозбуждается и засыпает хуже.`);
+    T.push('Безопасный сон: на спине, на ровном жёстком матрасе, без подушек, бортиков и игрушек. В комнате 18–22°.');
+    if(days<91)T.push('Путать день и ночь нормально до 2–3 месяцев. Днём — свет и звуки, ночью — темнота и тишина.')}
+  if(k==='lamp'){T.push('Глаза закрыты повязкой или очками, малыш раздет до подгузника.');T.push('Кормите не реже, чем каждые 2–3 часа: жидкость помогает выводить билирубин.');T.push('Меняйте положение (спина, живот под присмотром) каждые 2–3 часа. Следите, чтобы малыш не перегрелся.')}
+  if(k==='bath'){T.push(days<30?'Купать можно с первых дней после выписки, даже пока не зажила пупочная ранка. После — промокнуть пупок и оставить сухим.':'Купайте ежедневно вечером или через день: это и гигиена, и сигнал ко сну.');
+    T.push('Вода 36–37°, проверьте термометром или локтем. В комнате 22–24°.');
+    T.push(days<30?'Длительность: 5–10 минут.':days<180?'Длительность: 10–15 минут.':'Длительность: 15–20 минут, можно играть.');
+    T.push('Мыло или гель — 1–2 раза в неделю, в остальные дни простая вода. Кипятить воду не нужно.');
+    T.push('Не купайте сразу после еды: через 40–60 минут. Ни на секунду не оставляйте малыша в воде одного.')}
+  return T}
+function tipBox(k,now){const T=tipList(k,(now-S.birth)/864e5,now);if(!T.length)return '';
+  return `<details style="margin-top:12px"><summary style="font-weight:600;font-size:14px">💡 Советы для возраста ${ageTxt((now-S.birth)/864e5)}</summary><ul style="margin:8px 0 0;padding-left:20px;font-size:14px">${T.map(x=>`<li style="margin-bottom:4px">${x}</li>`).join('')}</ul></details>`}
+
+/* ---------- напоминания в трекерах ---------- */
+const TR={dia:{id:11,t:'🔔 Напомнить сменить подгузник',kind:'after',type:'diaper',opts:[2,3,4],def:3,msg:'Пора проверить подгузник'},
+  sleep:{id:12,t:'🔔 Напомнить уложить спать',kind:'wake',msg:'Окно бодрствования заканчивается — пора укладывать'},
+  walk:{id:13,t:'🔔 Напоминать о прогулке',kind:'daily',def:'11:00',msg:'Время прогулки'},
+  bath:{id:14,t:'🔔 Напоминать о купании',kind:'daily',def:'20:00',msg:'Время купания'},
+  mom:{id:15,t:'🔔 Напоминать маме отдохнуть и попить воды',kind:'daily',def:'14:00',msg:'Мама, выпей воды и приляг, пока малыш спит'},
+  lamp:{id:16,t:'🔔 Напоминать о перерыве на кормление',kind:'lamp',opts:[2,3],def:3,msg:'Пора покормить и сменить положение малыша'}};
+function trS(k){S.trem=S.trem||{};S.trem[k]=S.trem[k]||{on:false,h:TR[k].def,at:TR[k].def};return S.trem[k]}
+function trNext(k){const c=TR[k],r=(S.trem||{})[k];if(!r||!r.on)return 0;const now=Date.now();
+  if(c.kind==='after'){const l=EV().filter(e=>e.type===c.type).reduce((m,e)=>Math.max(m,e.t),0);return l?l+(+r.h)*H:0}
+  if(c.kind==='lamp'){if(!S.run.photo)return 0;const l=Math.max(S.run.photo,EV().filter(e=>['breast','formula','pumped'].includes(e.type)).reduce((m,e)=>Math.max(m,e.t),0));return l+(+r.h)*H}
+  if(c.kind==='wake'){if(S.run.sleep)return 0;const sl=sleepsSorted(),l=sl[sl.length-1];if(!l)return 0;const end=l.t+l.sec*1000,t=end+(wakeNorm((now-S.birth)/864e5)[1]-10)*60000;return t>now-12*H?t:0}
+  const [hh,mm]=(r.at||c.def).split(':').map(Number),d=new Date();d.setHours(hh,mm,0,0);if(d.getTime()<=now)d.setDate(d.getDate()+1);return d.getTime()}
+const trKey={};
+function schedTR(){const and=typeof Android!=='undefined'&&Android.remind2;
+  for(const k in TR){const t=trNext(k),key=t&&t>Date.now()?String(t):'';if(and&&key!==trKey[k]){trKey[k]=key;try{if(key)Android.remind2(TR[k].id,t,TR[k].msg,'Нажмите, чтобы открыть трекер.');else Android.remindCancel2(TR[k].id)}catch(e){}}}}
+let trFired={};
+function trCheck(){if(!S||!S.trem)return;const now=Date.now();for(const k in TR){const r=S.trem[k];if(!r||!r.on)continue;const c=TR[k];
+  let due=0;if(c.kind==='daily'){const [hh,mm]=(r.at||c.def).split(':').map(Number),d=new Date();d.setHours(hh,mm,0,0);due=d.getTime()}else due=trNext(k);
+  if(due&&due<=now&&now-due<10*60000&&trFired[k]!==due){trFired[k]=due;trToast(c.msg)}}}
+function trToast(m){const x=document.createElement('div');x.className='trtoast';x.textContent='🔔 '+m;x.onclick=()=>x.remove();document.body.appendChild(x);try{navigator.vibrate&&navigator.vibrate([200,100,200])}catch(e){}setTimeout(()=>x.remove(),60000)}
+function setTR(k,f,v){const r=trS(k);r[f]=v;if(f==='on'&&v&&typeof Android!=='undefined'&&Android.askNotif)try{Android.askNotif()}catch(e){}trKey[k]='x';save(true);render()}
+function trCard(k){const c=TR[k],r=(S.trem||{})[k]||{on:false,h:c.def,at:c.def},nx=trNext(k);
+  let h=`<div style="border-top:1px solid var(--line);margin-top:12px;padding-top:10px"><label style="margin:0;display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" ${r.on?'checked':''} onchange="setTR('${k}','on',this.checked)">${c.t}</label>`;
+  if(r.on){if(c.kind==='after'||c.kind==='lamp')h+=`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:0 0 auto;font-size:14px">Через</span><select onchange="setTR('${k}','h',this.value)">${c.opts.map(x=>`<option value="${x}" ${r.h==x?'selected':''}>${x} ч</option>`).join('')}</select><span style="flex:0 0 auto;font-size:14px">${c.kind==='lamp'?'после кормления':'после последней смены'}</span></div>`;
+    else if(c.kind==='daily')h+=`<div class="row" style="margin-top:8px;align-items:center"><span style="flex:0 0 auto;font-size:14px">Каждый день в</span><input type="time" value="${r.at||c.def}" onchange="setTR('${k}','at',this.value)"></div>`;
+    else h+=`<div class="mute" style="font-size:13px;margin-top:6px">За 10 минут до конца окна бодрствования по возрасту.</div>`;
+    h+=`<div class="mute" style="font-size:13px;margin-top:6px">${nx?(nx>Date.now()?'Следующее напоминание в '+hm(nx)+(nx-Date.now()>864e5/2?' ('+dayLabel(nx).trim()+')':''):'Время уже прошло, сделайте запись — и напомню снова.'):c.kind==='lamp'?'Сработает, когда лампа включена.':c.kind==='wake'?'Сработает после того, как малыш проснётся.':'Сработает после первой записи.'}</div>`;
+    if(typeof Android==='undefined'||!Android.remind2)h+=`<div class="mute" style="font-size:12px;margin-top:4px">На iPhone и в браузере напоминание всплывёт, только пока приложение открыто. Уведомления в шторке — в приложении для Android.</div>`}
+  return h+`</div>`}
+
 /* ---------- таймеры прогулки и сна мамы ---------- */
 function startRun(k){if(S.run[k])return;const st=k==='walk'?when():Date.now(),e=k==='walk'?endT(st):0;if(e<0)return;
   if(e){add('walk',{sec:Math.max(60,Math.round((e-st)/1000))},st,'w'+st);return}S.run[k]=st;timeOther=false;timeEnd='';touchRun();save();render()}
@@ -687,6 +779,7 @@ function rWalk(now){const days=(now-S.birth)/864e5,n=walkNorm(days),t0=new Date(
   else h+=`<div class="note" style="margin-top:10px">Чтобы советы учитывали погоду, откройте «Ещё → Что надеть» и разрешите определить место или выберите город. <button class="sec" style="margin-top:6px;width:100%" onclick="tab='more';setM('clothes')">Открыть «Что надеть»</button></div>`;
   const ws=EV().filter(e=>e.type==='walk').sort((a,b)=>b.t-a.t).slice(0,5);
   if(ws.length)h+=`<div style="margin-top:10px">${ws.map(e=>evRow(e).replace(/<span class="t"[^>]*>/,'<span class="t" style="min-width:100px">'+dayLabel(e.t).trim()+'<br>')).join('')}</div>`;
+  h+=trCard('walk');
   h+=`<div class="mute" style="font-size:12px;margin-top:8px">Не гуляйте, если малыш болеет и есть температура. Свежий воздух полезен, но часы прогулки — ориентир, а не норма.</div></div>`;
   return h}
 
@@ -703,7 +796,7 @@ function rMom(now){
   h+=`<div class="mute" style="font-size:13px;margin-top:8px">Взвешиваться лучше утром, раз в неделю или реже. После родов вес уходит постепенно, это нормально.</div></div>`;
   h+=`<div class="card"><h2>Сон мамы</h2><div class="big">${dur(sl24)}</div><div class="mute" style="font-size:13px;margin-bottom:8px">за последние 24 часа</div>${S.run.msleep?`<div class="mute">Мама спит с ${hm(S.run.msleep)}, кнопка «Проснулась» в плашке выше.</div>`:`<button class="act b-sleep" style="width:100%" onclick="startRun('msleep')">😴 Мама легла спать</button><div class="mute" style="font-size:13px;margin:6px 0 4px">Нажмите, когда ложитесь, и «Проснулась», когда встанете. Таймер виден и на втором телефоне.</div>`}<details style="margin-top:6px"><summary style="font-weight:600;font-size:14px">Записать задним числом</summary><div class="row" style="margin-top:8px"><div><label style="margin-top:0">Легла</label><input id="msa" type="datetime-local" value="${inputVal(now-8*H)}" max="${inputVal(now)}"></div><div><label style="margin-top:0">Встала</label><input id="msb" type="datetime-local" value="${inputVal(now)}" max="${inputVal(now)}"></div></div><button class="act b-sleep" style="width:100%;margin-top:8px" onclick="addMs()">Записать сон</button></details>`;
   h+=ms.length?ms.slice(0,6).map(e=>`<div class="ev"><span class="t" style="min-width:86px">${dayLabel(e.t).trim()}<br>${hm(e.t)}</span><span style="flex:1">${dur(e.sec*1000)}</span><button class="x" onclick="del('${e.id}')">✕</button></div>`).join(''):'';
-  h+=`<div class="note">Спите, когда спит малыш, даже днём. Сон мамы по кускам нормален, но если его меньше 4–5 часов в сутки несколько дней подряд, просите помощи у близких. Подавленное настроение и тревога дольше 2 недель: скажите врачу.</div></div>`;
+  h+=`<div class="note">Спите, когда спит малыш, даже днём. Сон мамы по кускам нормален, но если его меньше 4–5 часов в сутки несколько дней подряд, просите помощи у близких. Подавленное настроение и тревога дольше 2 недель: скажите врачу.</div>`+trCard('mom')+`</div>`;
   return h}
 
 /* ---------- плач ---------- */
@@ -789,7 +882,7 @@ function updateLive(){
   clock('#rb');clock('#rs');clock('#rp');clock('#rw');clock('#rm');
   const hs=$('#hsync');if(hs)hs.textContent=!cloudOn()?'':syncing?'⟳ синхронизация…':S.sync.err?'⚠ нет связи (нажмите)':'☁ синхронизировано'+(S.sync.last?' '+hm(S.sync.last):'');
 }
-setInterval(updateLive,1000);
+setInterval(updateLive,1000);setInterval(trCheck,20000);
 
 /* ---------- облако (Firebase, REST) ---------- */
 let syncing=false,kickT=0,httpN=0;const pend={};
@@ -861,7 +954,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
-const APP_VER='2.7 (17.12.2026)';
+const APP_VER='2.8 (17.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
