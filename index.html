@@ -125,6 +125,42 @@ nav button.on i{transform:scale(1.12)}
 details{border-top:1px dashed var(--line)}
 summary::after{color:var(--main)}
 .ov .card{border-radius:24px}
+
+/* ===== погода «Что надеть» ===== */
+.wx{margin:-12px -12px 0;padding:14px 14px 20px;min-height:calc(100vh - 140px);background:linear-gradient(180deg,#9cc3f5 0%,#c9d8fb 45%,#f3dcef 100%);color:#24305a;border-radius:0 0 28px 28px}
+.wx.night{background:linear-gradient(180deg,#232a4d 0%,#3a3f6e 55%,#5b4f7c 100%);color:#eef0ff}
+.wxtop{display:flex;justify-content:space-between}
+.wxb{background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.6);border-radius:14px;width:42px;height:42px;font-size:18px;color:inherit;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.wx.night .wxb,.wx.night .wxsq,.wx.night .wxglass,.wx.night .wxgrid>div,.wx.night .wxhr{background:rgba(255,255,255,.12);border-color:rgba(255,255,255,.18)}
+.wxsq{position:relative;width:220px;max-width:70%;margin:6px auto 14px;padding:22px 10px 16px;text-align:center;background:rgba(255,255,255,.45);border:1px solid rgba(255,255,255,.7);border-radius:44px;box-shadow:0 10px 30px rgba(60,80,160,.18);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
+.wxem{position:absolute;right:-18px;top:-14px;font-size:46px;filter:drop-shadow(0 4px 8px rgba(0,0,0,.15))}
+.wxt{font-size:52px;font-weight:300;line-height:1}
+.wxd{font-size:13px;margin-top:4px;opacity:.85}
+.wxpill{margin-top:10px;background:#fff;color:#24305a;border:0;border-radius:20px;padding:5px 12px;font-size:13px;font-weight:700}
+.wx.night .wxpill{background:rgba(255,255,255,.85)}
+.wxhr{display:flex;gap:4px;overflow-x:auto;padding:8px;margin-bottom:14px;background:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.6);border-radius:22px;scrollbar-width:none}
+.wxhr::-webkit-scrollbar{display:none}
+.wxhr button{flex:0 0 52px;background:none;border:0;border-radius:16px;padding:6px 0;color:inherit;font-size:12px}
+.wxhr button.on{background:rgba(255,255,255,.75);font-weight:700}
+.wx.night .wxhr button.on{background:rgba(255,255,255,.25)}
+.wxhr span,.wxhr i,.wxhr b,.wxhr small{display:block;font-style:normal}
+.wxhr i{font-size:20px;margin:2px 0}.wxhr small{color:#2f78c4;font-size:10px}
+.wxgrid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px 10px;margin-bottom:14px}
+.wxgrid>div{text-align:center;font-size:12px;line-height:1.25;background:none!important;border:0!important}
+.wxgrid span{display:flex;align-items:center;justify-content:center;width:72px;height:72px;margin:0 auto 6px;font-size:36px;background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.8);border-radius:24px;box-shadow:0 6px 16px rgba(60,80,160,.14);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px)}
+.wx.night .wxgrid span{background:rgba(255,255,255,.14);border-color:rgba(255,255,255,.2)}
+.wxglass{background:rgba(255,255,255,.55);border:1px solid rgba(255,255,255,.75);border-radius:22px;padding:14px;margin-bottom:12px;backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)}
+.wxglass input,.wxglass select,.wxglass .sec{background:rgba(255,255,255,.8);color:#24305a}
+.wxglass label{color:inherit;opacity:.75}
+.wxfb{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.wxfb button{background:rgba(255,255,255,.75);border:1px solid rgba(255,255,255,.9);border-radius:16px;padding:10px 4px;font-size:12px;font-weight:700;color:#24305a}
+.wxfb i{display:block;font-style:normal;font-size:22px}
+.wxdet{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px;font-size:12px;text-align:center}
+.wxdet>div{background:rgba(255,255,255,.5);border-radius:14px;padding:8px 2px}
+.wx.night .wxdet>div,.wx.night .wxfb button{background:rgba(255,255,255,.12);color:#eef0ff;border-color:rgba(255,255,255,.2)}
+.wxdet b{display:block;font-size:15px;margin-top:2px}
+.wx a{color:inherit}
+.wx .mute{color:inherit;opacity:.7}.wx .sec{color:#24305a}
 </style>
 </head>
 <body>
@@ -387,7 +423,7 @@ function setM(k){msub=k;render();scrollTo(0,0)}
 const MORE=[['noise','🌧','Белый шум'],['clothes','🧥','Что надеть'],['vax','💉','Прививки'],['ach','⭐','Достижения'],['food','🥣','Прикорм'],['teeth','🦷','Зубы'],['dev','🧸','Развитие'],['report','📄','Отчёт врачу'],['theme','🌙','Тема']];
 function rMore(){
   if(!msub)return `<div class="card"><h2>Ещё</h2><div class="mgrid">${MORE.map(([k,e,t])=>`<button class="mb" data-k="${k}" onclick="setM('${k}')"><span>${e}</span>${t}</button>`).join('')}</div></div>`+(noise.on?`<div class="card"><b>🌧 Играет: ${NOISES[noise.k]}</b> <button class="sec" onclick="noiseStop()">Стоп</button></div>`:'');
-  const back=`<button class="sec noprint" style="margin-bottom:12px" onclick="setM(null)">← Назад</button>`;
+  const back=msub==='clothes'?'':`<button class="sec noprint" style="margin-bottom:12px" onclick="setM(null)">← Назад</button>`;
   return back+({noise:rNoise,clothes:rClothes,vax:rVax,ach:rAch,food:rFood,teeth:rTeeth,dev:rDev,report:rReport,theme:rTheme})[msub]()}
 
 /* белый шум: синтез в браузере, без файлов */
@@ -422,28 +458,72 @@ function rNoise(){
   h+=`<div class="note" style="margin-top:10px">Ставьте телефон не ближе 2 метров от кроватки и на тихую громкость, тише воды из-под крана. В конце звук плавно затихает. На iPhone звук останавливается, если заблокировать экран или свернуть Safari. На Android он может прерваться при блокировке экрана.</div></div>`;
   return h}
 
-/* что надеть на прогулку */
-const CL={t:5,wind:0,wet:0,act:'pram'};
-function rClothes(){
-  const age=(Date.now()-S.birth)/864e5;let t=CL.t;if(CL.wind)t-=5;if(CL.wet)t-=3;if(CL.act==='sling')t+=5;if(CL.act==='active')t+=7;
-  let L,hat,extra=[],walk;
-  if(t>=25){L=['подгузник и тонкое боди с коротким рукавом или распашонка'];hat='панамка или тонкий чепчик';walk='гуляйте в тени, избегайте солнца с 11 до 16';extra=['вода или грудь чаще (жарко)','лёгкая муслиновая пелёнка от солнца, не закрывайте ею коляску наглухо']}
-  else if(t>=20){L=['хлопковое боди с длинным рукавом','тонкий слип или ползунки'];hat='тонкая хлопковая шапочка';walk='без ограничений по времени'}
-  else if(t>=15){L=['боди','слип','тонкая кофточка или трикотажный комбинезон'];hat='тонкая шапочка';walk='без ограничений';extra=['лёгкий плед']}
-  else if(t>=10){L=['боди','слип','флисовый или плотный трикотажный комбинезон'];hat='трикотажная шапочка';walk='1–2 часа';extra=['плед или конверт','носочки']}
-  else if(t>=0){L=['боди','слип','флисовый комбинезон','демисезонный комбинезон или конверт'];hat='трикотажная шапка, в ветер — плотнее';walk='1–1,5 часа';extra=['носки','плед в коляску']}
-  else if(t>=-10){L=['боди с длинным рукавом','слип','флис или шерсть','зимний комбинезон или конверт на пуху/овчине'];hat='тёплая шапка, под ней тонкий чепчик';walk='30–60 минут';extra=['тёплые носки','варежки, если ручки снаружи','тёплое одеяло в коляску']}
-  else if(t>=-15){L=['боди','слип','шерстяной или флисовый слой','зимний конверт на овчине'];hat='тёплая шапка с чепчиком под ней';walk='не дольше 20–30 минут';extra=['одеяло','защитный крем на щёки (без воды)']}
-  else{L=null}
-  let h=`<div class="card"><h2>🧥 Что надеть на прогулку</h2><label>Температура на улице, °C</label><input type="number" inputmode="numeric" value="${CL.t}" onchange="CL.t=+this.value;render()">`;
-  h+=`<div class="row" style="margin-top:8px"><button class="chip${CL.wind?' on':''}" onclick="CL.wind=!CL.wind;render()">💨 Сильный ветер</button><button class="chip${CL.wet?' on':''}" onclick="CL.wet=!CL.wet;render()">🌧 Дождь или снег</button></div>`;
-  h+=`<label>Малыш на прогулке</label><select onchange="CL.act=this.value;render()">${[['pram','спит в коляске'],['sling','в слинге или эргорюкзаке'],['active','бегает, играет (от года)']].map(([v,x])=>`<option value="${v}" ${CL.act===v?'selected':''}>${x}</option>`).join('')}</select></div>`;
-  if(!L)h+=`<div class="card"><div class="note">Ниже −15 °C (с учётом ветра) с малышом лучше не гулять. Проветрите комнату или устройте короткую прогулку на балконе, уточните у педиатра.</div></div>`;
-  else h+=`<div class="card"><h2>Слои (снизу вверх)</h2><ol style="margin:0;padding-left:20px">${L.map(x=>`<li>${x}</li>`).join('')}</ol><div style="margin-top:8px"><b>Голова:</b> ${hat}</div>${extra.length?`<div style="margin-top:6px"><b>Ещё:</b> ${extra.join('; ')}</div>`:''}<div style="margin-top:6px"><b>Прогулка:</b> ${walk}</div>${age<14&&t<-5?'<div class="note">В первые 2 недели в мороз начинайте с 10–15 минут и увеличивайте постепенно.</div>':''}${CL.act==='sling'?'<div class="mute" style="font-size:13px;margin-top:6px">В слинге малыша греет тепло мамы, поэтому одного слоя меньше. Сверху нужна слинго-куртка или накидка.</div>':''}</div>`;
-  h+=`<div class="card"><h2>Как проверить</h2><ul style="margin:0;padding-left:20px"><li>Трогайте шею или спинку между лопатками, а не руки и нос. Тёплая и сухая — нормально, мокрая — перегрели, прохладная — добавьте слой.</li><li>Малыш перегревается чаще, чем мёрзнет: в коляске он одет на 1 слой теплее взрослого, не на 3.</li><li>В помещении и машине сразу снимайте верхний слой.</li></ul></div>`;
-  h+=`<div class="card"><h2>Что взять с собой</h2><ul style="margin:0;padding-left:20px"><li>2–3 подгузника, влажные салфетки, пелёнка</li><li>запасной слип и боди</li><li>${S.bc==='formula'||EV().some(e=>e.type==='formula'&&e.t>Date.now()-3*864e5)?'бутылочка, порция смеси и термос с водой':'накидка для кормления'}</li><li>плед, дождевик на коляску, соска, если пользуетесь</li></ul></div>`;
-  return h}
-
+/* что надеть: погода Open-Meteo + рекомендации по слоям */
+const WI={diaper:['🩲','Подгузник'],bodys:['🎽','Боди с коротким рукавом'],bodyl:['👕','Боди с длинным рукавом'],pants:['👖','Ползунки'],slip:['🧸','Слип'],
+  hoodie:['👚','Кофточка'],fleece:['🐑','Флисовый комбинезон'],demi:['🧥','Демисезонный комбинезон'],winter:['⛄','Зимний комбинезон или конверт'],
+  sockt:['🧦','Тонкие носки'],sockw:['🧦','Тёплые носки'],booties:['🥿','Пинетки'],bootw:['🥾','Тёплые пинетки'],
+  sun:['👒','Панамка'],capt:['🧢','Тонкая шапочка'],capk:['🧶','Трикотажная шапка'],capw:['🐻','Тёплая шапка'],undercap:['👶','Чепчик под шапку'],
+  scarf:['🧣','Манишка'],mitt:['🧤','Варежки'],plaid:['🛏️','Лёгкий плед'],blanket:['🛌','Тёплое одеяло'],
+  rain:['☂️','Дождевик на коляску'],shade:['🕶️','Козырёк от солнца'],cream:['🧴','Защитный крем'],water:['🍼','Больше пить']};
+const WMO=c=>c===0?['☀️','Ясно','🌙']:c<=2?['🌤','Малооблачно','☁️']:c===3?['☁️','Пасмурно']:c<=48?['🌫','Туман']:c<=57?['🌦','Морось']:c<=67?['🌧','Дождь']:c<=77?['🌨','Снег']:c<=82?['🌧','Ливень']:c<=86?['❄️','Снегопад']:['⛈','Гроза'];
+const wxIco=(c,day)=>{const w=WMO(c);return !day&&c<=2?(c===0?'🌙':'☁️'):w[0]};
+function wxS(){S.wx=S.wx||{off:0,act:'pram'};return S.wx}
+let wxSel=0,wxBusy=false,wxErr='',wxSet=false,wxFound=null;
+function getJ(url){if(window.Android&&Android.http)return http('GET',url).then(r=>{if(r.status!==200)throw new Error('HTTP '+r.status);return JSON.parse(r.body)});
+  return fetch(url).then(r=>{if(!r.ok)throw new Error('HTTP '+r.status);return r.json()})}
+function wxLoad(force){const w=wxS();if(!w.lat){wxLocate();return}if(wxBusy)return;if(!force&&w.d&&Date.now()-w.at<30*60000)return;wxBusy=true;wxErr='';
+  getJ('https://api.open-meteo.com/v1/forecast?latitude='+w.lat.toFixed(3)+'&longitude='+w.lon.toFixed(3)+'&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day&hourly=temperature_2m,apparent_temperature,weather_code,precipitation_probability,wind_speed_10m,is_day,uv_index&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&timezone=auto&forecast_days=2&wind_speed_unit=kmh')
+   .then(d=>{w.d=d;w.at=Date.now();wxSel=0;save(true)}).catch(e=>{wxErr='Нет связи с сервисом погоды'}).then(()=>{wxBusy=false;if(tab==='more'&&msub==='clothes')render()})}
+window.__locDone=(lat,lon,err)=>{wxBusy=false;if(lat==null){wxErr='Не удалось определить место'+(err?' ('+err+')':'')+'. Выберите город вручную.';wxSet=true;render();return}wxGot(lat,lon)};
+function wxGot(lat,lon){const w=wxS();w.lat=lat;w.lon=lon;w.city='';w.d=null;save(true);
+  getJ('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat.toFixed(3)+'&longitude='+lon.toFixed(3)+'&localityLanguage=ru').then(g=>{w.city=g.city||g.locality||g.principalSubdivision||'';save(true);render()}).catch(()=>{});
+  wxLoad(true);render()}
+function wxLocate(){if(wxBusy)return;wxBusy=true;wxErr='';
+  if(window.Android&&Android.loc){try{Android.loc()}catch(e){wxBusy=false}return}
+  if(!navigator.geolocation){wxBusy=false;wxErr='Геолокация недоступна, выберите город';wxSet=true;return}
+  navigator.geolocation.getCurrentPosition(p=>{wxBusy=false;wxGot(p.coords.latitude,p.coords.longitude)},e=>{window.__locDone(null,null,e.code===1?'нет разрешения':'')},{timeout:15000,maximumAge:3*36e5})}
+function wxFind(){const q=($('#wxq')||{}).value||'';if(q.trim().length<2)return;wxFound=[];render();
+  getJ('https://geocoding-api.open-meteo.com/v1/search?count=6&language=ru&name='+encodeURIComponent(q.trim())).then(r=>{wxFound=(r.results||[]).map(x=>({n:x.name,a:[x.admin1,x.country].filter(Boolean).join(', '),lat:x.latitude,lon:x.longitude}));render()}).catch(()=>{wxFound=null;alert('Нет связи');render()})}
+function wxPick(i){const f=wxFound[i];const w=wxS();w.lat=f.lat;w.lon=f.lon;w.city=f.n;w.d=null;wxFound=null;wxSet=false;save(true);wxLoad(true);render()}
+function wxFb(v){const w=wxS();w.off=Math.max(-8,Math.min(8,(w.off||0)+v));save(true);render()}
+function wxHours(){const d=wxS().d;if(!d)return[];const h=d.hourly,now=Date.now(),out=[];for(let i=0;i<h.time.length&&out.length<13;i++){const t=new Date(h.time[i]).getTime();if(t+36e5<=now)continue;
+  out.push({t,temp:h.temperature_2m[i],app:h.apparent_temperature[i],code:h.weather_code[i],pp:h.precipitation_probability[i]||0,wind:h.wind_speed_10m[i]||0,day:h.is_day[i],uv:h.uv_index?h.uv_index[i]:0})}return out}
+function outfit(T,o){const L=[];const add=(...k)=>k.forEach(x=>L.push(x));add('diaper');
+  if(T>=26){add('bodys','sun','shade','water')}
+  else if(T>=22){add('bodys','pants','sockt','sun')}
+  else if(T>=18){add('bodyl','pants','sockt','capt','plaid')}
+  else if(T>=14){add('bodyl','slip','hoodie','sockt','capt','plaid')}
+  else if(T>=10){add('bodyl','slip','fleece','sockw','capk','plaid')}
+  else if(T>=5){add('bodyl','slip','fleece','demi','sockw','booties','capk','blanket')}
+  else if(T>=0){add('bodyl','slip','fleece','demi','sockw','bootw','capk','scarf','mitt','blanket')}
+  else if(T>=-15){add('bodyl','slip','fleece','winter','sockw','bootw','undercap','capw','scarf','mitt','blanket','cream')}
+  else return null;
+  if(o.rain&&T<26)L.push('rain');if(o.wind>=25&&T<10&&!L.includes('cream'))L.push('cream');if(o.uv>=3&&T>=14&&!L.includes('shade'))L.push('shade');return L}
+function rClothes(){const w=wxS(),age=(Date.now()-S.birth)/864e5;
+  if(!w.lat&&!wxBusy&&!wxSet&&!wxErr)setTimeout(wxLocate,50);else if(w.lat&&(!w.d||Date.now()-w.at>30*60000)&&!wxBusy)setTimeout(()=>wxLoad(),50);
+  const hs=wxHours(),cur=hs[wxSel]||null,d=w.d,day=cur?cur.day:1;
+  const night=cur&&!cur.day;
+  let h=`<div class="wx${night?' night':''}">`;
+  h+=`<div class="wxtop"><button class="wxb" onclick="setM(null)">←</button><button class="wxb" onclick="wxSet=!wxSet;render()">⚙</button></div>`;
+  if(cur){const dl=d.daily,w0=WMO(cur.code);
+    h+=`<div class="wxsq"><div class="wxem">${wxIco(cur.code,cur.day)}</div><div class="wxt">${Math.round(cur.temp)}°C</div><div class="wxd">${wxSel?'в '+hm(cur.t)+' · ':''}${w0[1]}</div><div class="wxd">Макс ${Math.round(dl.temperature_2m_max[0])}° · Мин ${Math.round(dl.temperature_2m_min[0])}°</div><button class="wxpill" onclick="wxSet=true;render()">📍 ${esc(w.city||'Моё место')}</button></div>`;
+    h+=`<div class="wxhr">${hs.map((x,i)=>`<button class="${i===wxSel?'on':''}" onclick="wxSel=${i};render()"><span>${i?pad(new Date(x.t).getHours()):'Сейчас'}</span><i>${wxIco(x.code,x.day)}</i><b>${Math.round(x.temp)}°</b>${x.pp>=30?`<small>${x.pp}%</small>`:''}</button>`).join('')}</div>`;
+  }else h+=`<div class="wxsq"><div class="wxem">${wxBusy?'⏳':'🌤'}</div><div class="wxd" style="margin-top:8px">${wxBusy?'Определяю погоду…':esc(wxErr||'Нет данных о погоде')}</div>${wxBusy?'':`<button class="wxpill" onclick="wxSet=true;render()">📍 Выбрать город</button>`}</div>`;
+  if(wxSet){h+=`<div class="wxglass"><b>Где вы гуляете</b><div class="row" style="margin-top:8px"><button class="sec" onclick="wxSet=false;wxBusy=false;wxLocate();render()">📍 Определить автоматически</button></div><div class="row" style="margin-top:8px"><input id="wxq" placeholder="город, например Алматы" onkeydown="if(event.key==='Enter')wxFind()"><button class="sec" style="flex:0 0 auto" onclick="wxFind()">Найти</button></div>${wxFound?(wxFound.length?wxFound.map((f,i)=>`<button class="sec" style="width:100%;margin-top:6px;text-align:left" onclick="wxPick(${i})">${esc(f.n)} <span class="mute" style="font-size:13px">${esc(f.a)}</span></button>`).join(''):'<div class="mute" style="margin-top:6px">Поиск…</div>'):''}
+    <label>Малыш на прогулке</label><select onchange="wxS().act=this.value;save(true);render()">${[['pram','спит в коляске'],['sling','в слинге или эргорюкзаке'],['active','бегает, играет (от года)']].map(([v,x])=>`<option value="${v}" ${w.act===v?'selected':''}>${x}</option>`).join('')}</select>
+    <div class="mute" style="font-size:12px;margin-top:8px">Поправка по вашим отзывам: ${w.off>0?'+':''}${w.off||0}°. <a href="#" onclick="wxS().off=0;save(true);render();return false">Сбросить</a></div></div>`}
+  if(!cur){h+=`</div>`;return h}
+  let T=cur.app+(w.off||0);if(w.act==='sling')T+=5;if(w.act==='active'&&age>=365)T+=7;if(age<90)T-=2;
+  const rain=cur.pp>=50||[51,53,55,61,63,65,80,81,82,95,96,99].includes(cur.code),L=outfit(T,{rain,wind:cur.wind,uv:cur.uv});
+  if(!L)h+=`<div class="wxglass"><b>🥶 Слишком холодно для прогулки</b><div style="font-size:14px;margin-top:6px">Ощущается как ${Math.round(cur.app)}°. Ниже −15 °C с малышом лучше не гулять: проветрите комнату или постойте 10 минут на балконе, тепло одетыми.</div></div>`;
+  else h+=`<div class="wxgrid">${L.map(k=>`<div><span>${WI[k][0]}</span>${WI[k][1]}</div>`).join('')}</div>`;
+  if(L)h+=`<div class="wxglass"><b>Как вам этот образ?</b><div class="wxfb"><button onclick="wxFb(-2)"><i>🥶</i>Мало слоёв</button><button onclick="alert('Отлично! Запомнил.')"><i>😊</i>В самый раз</button><button onclick="wxFb(2)"><i>🥵</i>Слишком тепло</button></div><div class="mute" style="font-size:12px;margin-top:6px">После ответа советы подстроятся под вашего малыша.</div></div>`;
+  const ss=d.daily.sunset[0]?new Date(d.daily.sunset[0]).getTime():0,walk=T>=26?'в тени, до 11 и после 17':T>=-5?'1–2 часа':T>=-10?'30–60 минут':'20–30 минут';
+  h+=`<div class="wxglass"><b>Детали</b><div class="wxdet"><div>🌡 Ощущается<b>${Math.round(cur.app)}°</b></div><div>💨 Ветер<b>${Math.round(cur.wind)} км/ч</b></div><div>☔ Осадки<b>${cur.pp}%</b></div><div>🔆 УФ-индекс<b>${Math.round(cur.uv||0)}</b></div><div>🌇 Закат<b>${ss?hm(ss):'—'}</b></div><div>⏱ Гулять<b>${walk}</b></div></div>`;
+  const tips=[];if(age<14&&T<-5)tips.push('В первые 2 недели в мороз начинайте с 10–15 минут.');if(cur.uv>=3&&age<183)tips.push('УФ высокий: малышу до 6 месяцев солнцезащитный крем не рекомендуют, держите в тени.');if(cur.wind>=25)tips.push('Сильный ветер: поднимите капюшон коляски, повернитесь спиной к ветру.');if(w.act==='sling')tips.push('В слинге малыша греет мама, поэтому одного слоя меньше. Сверху нужна слинго-куртка.');
+  tips.push('Проверяйте шею и спинку, а не руки и нос: тёплая и сухая — в самый раз, влажная — перегрели.');
+  h+=`<ul style="margin:10px 0 0;padding-left:18px;font-size:13px">${tips.map(x=>`<li>${x}</li>`).join('')}</ul><div class="mute" style="font-size:11px;margin-top:8px">Погода: Open-Meteo, обновлено в ${hm(w.at)}. <a href="#" onclick="wxLoad(true);render();return false">Обновить</a></div></div>`;
+  return h+`</div>`}
 
 /* ---------- прикорм ---------- */
 const FOODS=[['Овощи',['Кабачок','Брокколи','Цветная капуста','Тыква','Морковь','Картофель','Зелёный горошек']],
@@ -731,7 +811,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
-const APP_VER='2.4 (15.12.2026)';
+const APP_VER='2.5 (17.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
