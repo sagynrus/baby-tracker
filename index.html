@@ -478,13 +478,14 @@ function getJ(url){if(window.Android&&Android.http)return http('GET',url).then(r
 function wxLoad(force){const w=wxS();if(!w.lat){wxLocate();return}if(wxBusy)return;if(!force&&w.d&&Date.now()-w.at<30*60000)return;wxBusy=true;wxErr='';
   getJ('https://api.open-meteo.com/v1/forecast?latitude='+w.lat.toFixed(3)+'&longitude='+w.lon.toFixed(3)+'&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m,precipitation,is_day&hourly=temperature_2m,apparent_temperature,weather_code,precipitation_probability,wind_speed_10m,is_day,uv_index&daily=temperature_2m_max,temperature_2m_min,sunrise,sunset,uv_index_max&timezone=auto&forecast_days=2&wind_speed_unit=kmh')
    .then(d=>{w.d=d;w.at=Date.now();wxSel=0;save(true)}).catch(e=>{wxErr='Нет связи с сервисом погоды'}).then(()=>{wxBusy=false;if(tab==='more'&&msub==='clothes')render()})}
-window.__locDone=(lat,lon,err)=>{wxBusy=false;if(lat==null){wxErr='Не удалось определить место'+(err?' ('+err+')':'')+'. Выберите город вручную.';wxSet=true;render();return}wxGot(lat,lon)};
+window.__locDone=(lat,lon,err)=>{wxBusy=false;if(lat==null){if(!wxS().lat){wxAstana();render();return}wxErr='Не удалось определить место'+(err?' ('+err+')':'')+'. Выберите город вручную.';wxSet=true;render();return}wxGot(lat,lon)};
 function wxGot(lat,lon){const w=wxS();w.lat=lat;w.lon=lon;w.city='';w.d=null;save(true);
   getJ('https://api.bigdatacloud.net/data/reverse-geocode-client?latitude='+lat.toFixed(3)+'&longitude='+lon.toFixed(3)+'&localityLanguage=ru').then(g=>{w.city=g.city||g.locality||g.principalSubdivision||'';save(true);render()}).catch(()=>{});
   wxLoad(true);render()}
+function wxAstana(){const w=wxS();if(w.lat)return;w.lat=51.1801;w.lon=71.446;w.city='Астана';w.d=null;save(true);wxLoad(true)}
 function wxLocate(){if(wxBusy)return;wxBusy=true;wxErr='';
   if(window.Android&&Android.loc){try{Android.loc()}catch(e){wxBusy=false}return}
-  if(!navigator.geolocation){wxBusy=false;wxErr='Геолокация недоступна, выберите город';wxSet=true;return}
+  if(!navigator.geolocation){wxBusy=false;wxAstana();return}
   navigator.geolocation.getCurrentPosition(p=>{wxBusy=false;wxGot(p.coords.latitude,p.coords.longitude)},e=>{window.__locDone(null,null,e.code===1?'нет разрешения':'')},{timeout:15000,maximumAge:3*36e5})}
 function wxFind(){const q=($('#wxq')||{}).value||'';if(q.trim().length<2)return;wxFound=[];render();
   getJ('https://geocoding-api.open-meteo.com/v1/search?count=6&language=ru&name='+encodeURIComponent(q.trim())).then(r=>{wxFound=(r.results||[]).map(x=>({n:x.name,a:[x.admin1,x.country].filter(Boolean).join(', '),lat:x.latitude,lon:x.longitude}));render()}).catch(()=>{wxFound=null;alert('Нет связи');render()})}
@@ -513,7 +514,7 @@ function rClothes(){const w=wxS(),age=(Date.now()-S.birth)/864e5;
     h+=`<div class="wxsq"><div class="wxem">${wxIco(cur.code,cur.day)}</div><div class="wxt">${Math.round(cur.temp)}°C</div><div class="wxd">${wxSel?'в '+hm(cur.t)+' · ':''}${w0[1]}</div><div class="wxd">Макс ${Math.round(dl.temperature_2m_max[0])}° · Мин ${Math.round(dl.temperature_2m_min[0])}°</div><button class="wxpill" onclick="wxSet=true;render()">📍 ${esc(w.city||'Моё место')}</button></div>`;
     h+=`<div class="wxhr">${hs.map((x,i)=>`<button class="${i===wxSel?'on':''}" onclick="wxSel=${i};render()"><span>${i?pad(new Date(x.t).getHours()):'Сейчас'}</span><i>${wxIco(x.code,x.day)}</i><b>${Math.round(x.temp)}°</b>${x.pp>=30?`<small>${x.pp}%</small>`:''}</button>`).join('')}</div>`;
   }else h+=`<div class="wxsq"><div class="wxem">${wxBusy?'⏳':'🌤'}</div><div class="wxd" style="margin-top:8px">${wxBusy?'Определяю погоду…':esc(wxErr||'Нет данных о погоде')}</div>${wxBusy?'':`<button class="wxpill" onclick="wxSet=true;render()">📍 Выбрать город</button>`}</div>`;
-  if(wxSet){h+=`<div class="wxglass"><b>Где вы гуляете</b><div class="row" style="margin-top:8px"><button class="sec" onclick="wxSet=false;wxBusy=false;wxLocate();render()">📍 Определить автоматически</button></div><div class="row" style="margin-top:8px"><input id="wxq" placeholder="город, например Алматы" onkeydown="if(event.key==='Enter')wxFind()"><button class="sec" style="flex:0 0 auto" onclick="wxFind()">Найти</button></div>${wxFound?(wxFound.length?wxFound.map((f,i)=>`<button class="sec" style="width:100%;margin-top:6px;text-align:left" onclick="wxPick(${i})">${esc(f.n)} <span class="mute" style="font-size:13px">${esc(f.a)}</span></button>`).join(''):'<div class="mute" style="margin-top:6px">Поиск…</div>'):''}
+  if(wxSet){h+=`<div class="wxglass"><b>Где вы гуляете</b><div class="row" style="margin-top:8px"><button class="sec" onclick="wxSet=false;wxBusy=false;wxLocate();render()">📍 Определить автоматически</button></div><div class="row" style="margin-top:8px"><input id="wxq" placeholder="город, например Астана" onkeydown="if(event.key==='Enter')wxFind()"><button class="sec" style="flex:0 0 auto" onclick="wxFind()">Найти</button></div>${wxFound?(wxFound.length?wxFound.map((f,i)=>`<button class="sec" style="width:100%;margin-top:6px;text-align:left" onclick="wxPick(${i})">${esc(f.n)} <span class="mute" style="font-size:13px">${esc(f.a)}</span></button>`).join(''):'<div class="mute" style="margin-top:6px">Поиск…</div>'):''}
     <label>Малыш на прогулке</label><select onchange="wxS().act=this.value;save(true);render()">${[['pram','спит в коляске'],['sling','в слинге или эргорюкзаке'],['active','бегает, играет (от года)']].map(([v,x])=>`<option value="${v}" ${w.act===v?'selected':''}>${x}</option>`).join('')}</select>
     <div class="mute" style="font-size:12px;margin-top:8px">Поправка по вашим отзывам: ${w.off>0?'+':''}${w.off||0}°. <a href="#" onclick="wxS().off=0;save(true);render();return false">Сбросить</a></div></div>`}
   if(!cur){h+=`</div>`;return h}
@@ -858,7 +859,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
-const APP_VER='2.6.1 (17.12.2026)';
+const APP_VER='2.6.2 (17.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
