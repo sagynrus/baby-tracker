@@ -176,6 +176,7 @@ summary::after{color:var(--main)}
 .mb small.ago{display:block;font-size:11px;font-weight:600;color:var(--mute);margin-top:2px}.mb small.ago.on{color:var(--ok)}.mb.on small.ago{color:rgba(255,255,255,.85)}
 .subh{display:flex;align-items:center;justify-content:space-between;margin:2px 4px 8px;scroll-margin-top:12px}.subh b{font-size:18px}.subh button{border:0;background:var(--t-gray);border-radius:50%;width:34px;height:34px;font-size:16px;color:var(--ink)}
 .burpb{border:2px solid rgba(47,143,216,.35)}.burpb b{font-size:17px}
+.fplan{background:var(--bg);border-radius:14px;padding:10px 12px;margin-bottom:12px}.chip.rec{background:var(--milk)!important;color:#fff!important;border-color:var(--milk)!important;font-weight:800}
 </style>
 </head>
 <body>
@@ -399,11 +400,12 @@ function rMenu(now,d){
   let h=`<div class="menu">${items.map(([k,e,t])=>k.startsWith('m:')?`<button class="mb" data-k="${k.slice(2)}" onclick="goMore('${k.slice(2)}')"><span>${e}</span>${t}</button>`:`<button class="mb${sub===k?' on':''}" data-k="${k}" onclick="setSub('${k}')"><span>${e}</span>${t}${tileAgo(k,now)}</button>`).join('')}<button class="mb mbedit" onclick="goMore('tiles')"><span>✏️</span>Кнопки</button></div>`;
   if(sub&&TILE[sub])h+=`<div class="subh"><b>${TILE[sub][0]} ${TILE[sub][1]}</b><button onclick="setSub(sub)" aria-label="Закрыть">✕</button></div>`;
   if(sub==='feed'){
-    h+=`<div class="card"><div class="row"><button class="seg${fsub==='breast'?' on':''}" onclick="setF('breast')">🤱 Грудь</button><button class="seg${fsub==='bottle'?' on mon':''}" onclick="setF('bottle')">🍼 Бутылочка</button></div>`;
+    h+=`<div class="card">${rFeedPlan(now)}<div class="row"><button class="seg${fsub==='breast'?' on':''}" onclick="setF('breast')">🤱 Грудь</button><button class="seg${fsub==='bottle'?' on mon':''}" onclick="setF('bottle')">🍼 Бутылочка</button></div>`;
     if(fsub==='breast')h+=timeBox(true)+`<div class="row" style="margin-top:8px"><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('L')">◀ Левая</button><button class="act b-breast" ${S.run.breast?'disabled style="opacity:.4"':''} onclick="startBreast('R')">Правая ▶</button></div><div class="mute" style="font-size:13px;margin-top:8px">Нажмите, когда начали кормить, и «Готово», когда закончили. Начните с той груди, которой закончили в прошлый раз.</div>`;
     else if(fsub==='bottle'){const pm=S.bc==='pumped',fn=pm?'addPumped':'addFormula';
       h+=`<div class="mute" style="font-size:13px;margin-top:10px">Что в бутылочке:</div><div class="row" style="margin-top:4px"><button class="seg${pm?'':' on mon'}" style="padding:10px 4px;font-size:15px" onclick="setBc('formula')">Смесь</button><button class="seg${pm?' on mon':''}" style="padding:10px 4px;font-size:15px" onclick="setBc('pumped')">Сцеженное молоко</button></div>`
-        +timeBox()+pickBox(pm?'milk':'formula')+`<div class="row" style="margin-top:8px">${[10,20,30,40,50,60,70,80].map(m=>`<button class="chip" onclick="${fn}(${m})">${m}</button>`).join('')}</div><div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="${fn}($('#fml').value)">Записать</button></div>`}
+        +timeBox()+pickBox(pm?'milk':'formula')+(()=>{const P=feedPlan(now),rec=P.has&&P.lv==='low'&&P.ago<60*60000?Math.round(P.more[1]/10)*10:Math.round((P.a+P.b)/20)*10,vals=[...new Set([10,20,30,40,50,60,70,80,90,100,120,rec])].filter(v=>v>0).sort((x,y)=>x-y);
+      return `<div class="mute" style="font-size:13px;margin-top:8px">${P.has&&P.lv==='low'&&P.ago<60*60000?'Докормить: рекомендуем':'Рекомендуем на кормление'} <b>${rec} мл</b></div><div class="row" style="margin-top:6px;flex-wrap:wrap">${vals.map(m=>`<button class="chip${m===rec?' rec':''}" onclick="${fn}(${m})">${m}</button>`).join('')}</div>`})()+`<div class="row" style="margin-top:8px"><input id="fml" type="number" inputmode="numeric" placeholder="другой объём, мл"><button class="act b-milk" style="flex:0 0 auto;padding:10px 18px;min-height:0" onclick="${fn}($('#fml').value)">Записать</button></div>`}
     else h+=`<div class="mute" style="font-size:14px;margin-top:8px">Выберите, как кормили. Сутки жизни: ${d}. Ориентир за одно кормление: ${volRange(d).join('–')} мл (грудь + докорм вместе).</div>`;
     h+=remCard()+`<label style="margin:10px 0 0;display:flex;align-items:center;gap:8px"><input type="checkbox" style="width:auto" ${burpOn()?'checked':''} onchange="setBurpOn(this.checked)">🫧 Напоминать про отрыжку после кормления</label>`+tipBox('feed',now)+`</div>`}
   else if(sub==='dia')h+=`<div class="card">`+timeBox()+`<div class="row" style="margin-top:8px"><button class="act b-dia" onclick="addDiaper(true,false)">💧 Мокрый</button><button class="act b-dia" onclick="addDiaper(false,true)">💩 Стул</button><button class="act b-dia" onclick="addDiaper(true,true)">Оба</button></div>`+trCard('dia')+tipBox('dia',now)+`</div>`;
@@ -425,7 +427,10 @@ function nowRows(now,d){const R=[],ev=EV(),days=(now-S.birth)/864e5,ago=t=>dur(n
   const fs=feedStarts(ev),lf=fs[fs.length-1],fh=(S.rem&&S.rem.on?S.rem.h:3);
   if(S.run.breast)R.push({lv:0,ic:'🍼',k:'feed',t:'Кормится сейчас',x:'с '+hm(S.run.breast.start)});
   else if(!lf)R.push({lv:1,ic:'🍼',k:'feed',t:'Кормлений ещё не записано',x:'Отметьте первое кормление'});
-  else{const ms=now-lf;R.push(ms>fh*H?{lv:2,ic:'🍼',k:'feed',t:'Не ел '+dur(ms),x:'Пора кормить: прошло больше '+fh+' ч'}:ms>(fh-.5)*H?{lv:1,ic:'🍼',k:'feed',t:'Скоро кормить',x:'Ел '+ago(lf)+', следующее к '+hm(lf+fh*H)}:{lv:0,ic:'🍼',k:'feed',t:'Ел '+ago(lf),x:'Следующее примерно к '+hm(lf+fh*H)})}
+  else{const ms=now-lf,FP=feedPlan(now),FT=feedPlanTxt(FP,now);
+    if(FP.has&&FP.lv==='low'&&ms<60*60000){R.push({lv:1,ic:'🍼',k:'feed',t:FT.t,x:FT.x})}
+    else if(FP.has&&ms<=fh*H&&FP.next<lf+fh*H&&now>FP.next){R.push({lv:2,ic:'🍼',k:'feed',t:'Не ел '+dur(ms),x:'Прошлое кормление было небольшим — пора кормить'})}
+    else R.push(ms>fh*H?{lv:2,ic:'🍼',k:'feed',t:'Не ел '+dur(ms),x:'Пора кормить: прошло больше '+fh+' ч'}:ms>(fh-.5)*H?{lv:1,ic:'🍼',k:'feed',t:'Скоро кормить',x:'Ел '+ago(lf)+', следующее к '+hm(lf+fh*H)}:{lv:0,ic:'🍼',k:'feed',t:'Ел '+ago(lf)+(FP.has?(FP.lv==='high'?' · много':''):''),x:'Следующее примерно к '+hm(FP.has?FP.next:lf+fh*H)})}
   // сон и бодрствование
   const [wa,wb]=wakeNorm(days);
   if(S.run.sleep)R.push({lv:0,ic:'😴',k:'sleep',t:'Спит '+dur(now-S.run.sleep),x:'уснул в '+hm(S.run.sleep)});
@@ -736,6 +741,49 @@ function rMed(now){
 
 
 
+
+
+/* ---------- план кормления: сколько съел, сколько ещё, когда следующее ---------- */
+function curWeight(){const w=EV().filter(e=>e.type==='weight'&&e.g).sort((a,b)=>b.t-a.t)[0];return w?w.g:(S.bw||3400)}
+function dayNorm(d){const g=curWeight(),days=(Date.now()-S.birth)/864e5;
+  if(d<=10)return Math.round((g<3200?70:80)*Math.max(1,d-1));
+  const k=days<42?5:days<120?6:days<180?7:days<270?8:9;return Math.min(1000,Math.round(g/k/10)*10)}
+function feedPlan(now){const d=dol(),[a,b]=volRange(d),ev=EV(),F=ev.filter(e=>['breast','formula','pumped'].includes(e.type)).sort((x,y)=>x.t-y.t);
+  const P={d,a,b,norm:dayNorm(d)};
+  // текущее/последнее кормление: записи, между которыми меньше 40 минут
+  const ses=[];for(let i=F.length-1;i>=0;i--){const e=F[i];if(!ses.length||ses[0].t-(e.t+(e.sec||0)*1000)<40*60000)ses.unshift(e);else break}
+  if(S.run.breast)ses.push({type:'breast',t:S.run.breast.start,sec:(now-S.run.breast.start)/1000,run:1});
+  P.has=ses.length>0;if(!P.has)return P;
+  P.start=ses[0].t;P.end=ses.reduce((m,e)=>Math.max(m,e.t+(e.sec||0)*1000),0);P.ago=now-P.end;
+  P.ml=ses.filter(e=>e.type!=='breast').reduce((m,e)=>m+(e.ml||0),0);P.bm=Math.round(ses.filter(e=>e.type==='breast').reduce((m,e)=>m+(e.sec||0),0)/60);
+  P.breast=P.bm>0;P.bottle=P.ml>0;
+  // оценка кормления
+  if(P.bottle&&!P.breast){P.lv=P.ml<a?'low':P.ml>b+20?'high':'ok'}
+  else if(P.breast&&!P.bottle){P.lv=P.bm<10?'low':'ok'}
+  else{P.lv=P.bm>=10||P.ml>=a?(P.ml>b+20?'high':'ok'):'low'}
+  P.more=P.lv==='low'&&P.bottle&&!P.breast?[Math.max(5,a-P.ml),Math.max(10,b-P.ml)]:P.lv==='low'?[Math.round(a/2),a]:null;
+  // когда следующее
+  const gap=P.lv==='low'?2:P.lv==='high'?3.5:3;P.next=P.start+gap*H;
+  // сутки
+  const day=ev.filter(e=>(e.type==='formula'||e.type==='pumped')&&e.t>now-864e5);P.dayMl=day.reduce((m,e)=>m+(e.ml||0),0);
+  P.dayBm=Math.round(ev.filter(e=>e.type==='breast'&&e.t>now-864e5).reduce((m,e)=>m+e.sec,0)/60);
+  P.dayN=feedStarts(ev.filter(e=>e.t>now-864e5)).length;
+  if(P.more&&P.dayMl&&!P.dayBm&&now-ev.reduce((m,e)=>Math.min(m,e.t),now)>=20*H){const left=Math.max(0,P.norm-P.dayMl);P.more[1]=Math.max(P.more[0],Math.min(P.more[1],left))}
+  return P}
+function feedPlanTxt(P,now){if(!P.has)return{t:'Кормлений ещё нет',x:`Ориентир на одно кормление: ${P.a}–${P.b} мл, на сутки ~${P.norm} мл.`};
+  const what=[P.breast?`грудь ${P.bm} мин`:'',P.bottle?`${P.ml} мл`:''].filter(Boolean).join(' + ');
+  let t,x;
+  if(P.lv==='low'){t=`Съел мало: ${what}`;x=P.ago<60*60000?(P.bottle&&!P.breast?`Можно докормить ещё ${P.more[0]}–${P.more[1]} мл.`:`Предложите грудь ещё раз или докорм ${P.more[0]}–${P.more[1]} мл.`)+` Если отказывается — следующее раньше, к ${hm(P.next)}.`:`Следующее раньше обычного, примерно к ${hm(P.next)}.`}
+  else if(P.lv==='high'){t=`Съел много: ${what}`;x=`Это больше ориентира ${P.a}–${P.b} мл. Подержите столбиком, следующее не раньше ${hm(P.next)}, в следующий раз дайте ${P.b} мл и сделайте паузу.`}
+  else{t=`Наелся: ${what}`;x=`В норме (ориентир ${P.a}–${P.b} мл). Следующее примерно к ${hm(P.next)}.`}
+  return{t,x}}
+function rFeedPlan(now){const P=feedPlan(now),T=feedPlanTxt(P,now),C={low:'var(--dia)',high:'var(--warn)',ok:'var(--ok)'};
+  let h=`<div class="fplan" style="border-left:5px solid ${P.has?C[P.lv]:'var(--line)'}"><b>${T.t}</b><div style="font-size:14px;margin-top:4px">${T.x}</div>`;
+  if(P.has){const left=Math.max(0,P.norm-P.dayMl),per=Math.round((P.a+P.b)/2);
+    h+=`<div class="mute" style="font-size:13px;margin-top:8px">За 24 ч: кормлений ${P.dayN}${P.dayMl?`, из бутылочки ${P.dayMl} мл`:''}${P.dayBm?`, грудь ${P.dayBm} мин`:''}. Суточная норма ~${P.norm} мл${P.dayBm?' (часть даёт грудь)':''}.`;
+    if(P.dayMl&&!P.dayBm&&now-EV().reduce((m,e)=>Math.min(m,e.t),now)>=20*H)h+=left?` Осталось ~${left} мл, это ${Math.max(1,Math.round(left/per))} корм. по ${per} мл.`:` Норма за сутки уже набрана.`;
+    h+=`</div>`}
+  return h+`</div>`}
 
 /* ---------- отрыжка после кормления ---------- */
 const BURP_MIN=10;
@@ -1052,7 +1100,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
-const APP_VER='3.0 (17.12.2026)';
+const APP_VER='3.1 (17.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
