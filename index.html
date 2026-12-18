@@ -196,6 +196,27 @@ summary::after{color:var(--main)}
 </nav>
 
 <script>
+/* Часовой пояс: встроенный браузер Android со старой базой поясов считает Казахстан UTC+6,
+   хотя с 01.03.2024 там UTC+5. Берём пояс у самого телефона и пересчитываем местное время. */
+(function(){try{
+  if(typeof Android==='undefined'||!Android.tzOff)return;
+  const _D=Date,P=_D.prototype,now=_D.now(),bro=-new _D(now).getTimezoneOffset()/60;
+  const off=t=>{try{return +Android.tzOff(+t)}catch(e){return -new _D(t).getTimezoneOffset()*60000}};
+  if(off(now)===-new _D(now).getTimezoneOffset()*60000)return;
+  const sh=t=>new _D(t+off(t)),orig={};
+  ['getFullYear','getMonth','getDate','getDay','getHours','getMinutes','getSeconds','getMilliseconds'].forEach(k=>{const u=k.replace('get','getUTC');P[k]=function(){const t=this.getTime();return isNaN(t)?NaN:sh(t)[u]()}});
+  ['setFullYear','setMonth','setDate','setHours','setMinutes','setSeconds','setMilliseconds'].forEach(k=>{const u=k.replace('set','setUTC');P[k]=function(...a){const t=this.getTime(),o=off(t),d=new _D(t+o);d[u](...a);let r=d.getTime()-o;r=d.getTime()-off(r);return this.setTime(r)}});
+  P.getTimezoneOffset=function(){return -off(this.getTime())/60000};
+  ['toLocaleDateString','toLocaleTimeString','toLocaleString'].forEach(k=>{const f=P[k];P[k]=function(l,o){return f.call(sh(this.getTime()),l,Object.assign({},o||{},{timeZone:'UTC'}))}});
+  const LOC=/^(\d{4})-(\d\d)-(\d\d)T(\d\d):(\d\d)(?::(\d\d)(?:\.(\d+))?)?$/;
+  function D(...a){if(!new.target)return new _D().toString();let t;
+    if(a.length===0)t=_D.now();
+    else if(a.length===1){const v=a[0];const m=typeof v==='string'&&v.match(LOC);if(m){const u=_D.UTC(+m[1],m[2]-1,+m[3],+m[4],+m[5],+(m[6]||0),+((m[7]||'0')+'00').slice(0,3));t=u-off(u-off(u))}else t=new _D(v).getTime()}
+    else{const u=_D.UTC(a[0],a[1],a.length>2?a[2]:1,a[3]||0,a[4]||0,a[5]||0,a[6]||0);t=u-off(u-off(u))}
+    return Reflect.construct(_D,[t],new.target)}
+  D.prototype=P;D.now=_D.now;D.UTC=_D.UTC;D.parse=s=>new D(s).getTime();Object.setPrototypeOf(D,_D);
+  window.Date=D;window.__tzFix='UTC+'+(off(now)/36e5)+' (браузер считал UTC+'+bro+', исправлено';
+}catch(e){}})();
 const $=s=>document.querySelector(s);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const KEY='babytracker.v1';
@@ -1100,7 +1121,7 @@ function joinCode(raw){const c=String(raw||'').toUpperCase().replace(/[^A-Z0-9]/
   const fresh=!S;S=S||newState();S.sync=Object.assign(S.sync||{},{code:c,pull:0,err:''});
   S.ev.forEach(e=>e.dirty=1);if(fresh){S.pu=0;S.pd=0;S.ru=0;S.rd=0}save();sync();return true}
 
-const APP_VER='3.1 (17.12.2026)';
+const APP_VER='3.2 (19.12.2026)';
 /* ---------- настройки ---------- */
 function openSettings(first){
   const cur=S||{name:'',birth:Date.now()-3*864e5,bw:''};
@@ -1111,7 +1132,7 @@ function openSettings(first){
   else if(S&&S.sync.code)cloud=`<label>Общий код семьи (облако)</label><div class="big" style="font-size:24px;letter-spacing:.06em">${fmtCode(S.sync.code)}</div><div class="mute" style="font-size:13px;margin:4px 0 8px">Введите этот код на втором телефоне. Никому его не показывайте: по коду открываются все записи.</div><div class="row"><button class="sec" id="cnow">Синхронизировать</button><button class="sec" id="coff">Отключить</button></div>`;
   else if(first&&!S)cloud=join;
   else cloud=`<label>Облако</label><button class="sec" id="con" style="width:100%">☁ Включить синхронизацию (создать код)</button>`+join;
-  o.innerHTML=`<div class="card"><h2 style="margin-bottom:4px">${first?'Первый запуск':'Настройки'}</h2><label>Имя малыша</label><input id="sn" value="${esc(cur.name)}" placeholder="необязательно"><label>Дата и время рождения</label><input id="sb" type="datetime-local" value="${inputVal(cur.birth)}" max="${inputVal(Date.now())}"><label>Вес при рождении, г</label><input id="sw" type="number" inputmode="numeric" value="${cur.bw||''}" placeholder="например 3500"><div class="row" style="margin-top:14px"><button class="act b-milk" id="ssave">Сохранить</button>${first?'':'<button class="sec" id="scancel">Закрыть</button>'}</div><div style="border-top:1px solid var(--line);margin-top:14px">${cloud}</div>${first?'':'<button class="sec" id="swipe" style="width:100%;margin-top:12px;color:var(--warn)">Стереть все записи</button>'}<div class="mute" style="font-size:12px;text-align:center;margin-top:12px">Версия ${APP_VER}</div></div>`;
+  o.innerHTML=`<div class="card"><h2 style="margin-bottom:4px">${first?'Первый запуск':'Настройки'}</h2><label>Имя малыша</label><input id="sn" value="${esc(cur.name)}" placeholder="необязательно"><label>Дата и время рождения</label><input id="sb" type="datetime-local" value="${inputVal(cur.birth)}" max="${inputVal(Date.now())}"><label>Вес при рождении, г</label><input id="sw" type="number" inputmode="numeric" value="${cur.bw||''}" placeholder="например 3500"><div class="row" style="margin-top:14px"><button class="act b-milk" id="ssave">Сохранить</button>${first?'':'<button class="sec" id="scancel">Закрыть</button>'}</div><div style="border-top:1px solid var(--line);margin-top:14px">${cloud}</div>${first?'':'<button class="sec" id="swipe" style="width:100%;margin-top:12px;color:var(--warn)">Стереть все записи</button>'}<div class="mute" style="font-size:12px;text-align:center;margin-top:12px">Версия ${APP_VER}${window.__tzFix?'<br>Часовой пояс телефона: '+window.__tzFix+')':''}</div></div>`;
   document.body.appendChild(o);
   const $o=x=>o.querySelector(x);
   $o('#ssave').onclick=()=>{
